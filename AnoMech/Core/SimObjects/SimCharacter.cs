@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -7,7 +6,6 @@ using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Native;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
-using Lumina.Excel.Sheets;
 
 namespace AnoMech.Core.SimObjects;
 
@@ -169,11 +167,6 @@ public abstract unsafe class SimCharacter(Coordinates coordinates) : ISimObject,
         return vfx.Find(v => v.IsActive && v.Path == path);
     }
 
-    public void RemoveVfx(string path)
-    {
-        FindVfx(path)?.Despawn();
-    }
-    
     // FIXME: minor, keep track of tethers and slots attached to character
     public bool HasTetherInSlot0(ushort tetherId)
         => BattleCharaPtr != null && VfxFunctions.GetTetherId((Character*)BattleCharaPtr, 0) == tetherId;

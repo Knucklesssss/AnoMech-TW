@@ -5,7 +5,6 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
-using AnoMech.Core.Map;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Top.TopConstants;
 
@@ -25,7 +24,6 @@ public sealed class TopP5DeltaScenario : IScenario
     private TopP5DeltaState state = null!;
     private SimWorld world = null!;
     private SimParty party = null!;
-    private readonly Random rng = new();
 
     private SimEnemy? omega;
     private SimEnemy? beetle;

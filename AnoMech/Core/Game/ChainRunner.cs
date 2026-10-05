@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using AnoMech.Scenarios;
 
 namespace AnoMech.Core.Game;
 

@@ -53,7 +53,6 @@ public sealed unsafe class LocalCombatSession : IDisposable
         native.Mirror(false);
         practiceCastMirrored = action != 0;
     }
-    public double CastRemaining => Math.Max(0, castRemaining);
     public double CastTotal => castTotal;
     public float CastProgress => castTotal <= 0 ? 0 : (float)Math.Clamp(1 - castRemaining / castTotal, 0, 1);
     public bool AutoAttacking { get; private set; }
@@ -255,7 +254,6 @@ public sealed unsafe class LocalCombatSession : IDisposable
 
     public bool TryInput(ActionType type, uint id, ulong targetId, out bool accepted)
     {
-        accepted = false;
         var handled = TryInputCore(type, id, targetId, out accepted);
         Log($"Input type={type} id={id} adjusted={(type == ActionType.Action ? Adjust(id) : id)} handled={handled} accepted={accepted}");
         return handled;

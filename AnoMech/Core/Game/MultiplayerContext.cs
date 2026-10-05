@@ -17,7 +17,6 @@ public static class MultiplayerContext
 
     public static MultiplayerRole Role { get; private set; }
     public static bool InRun => Role != MultiplayerRole.Off;
-    public static bool IsHost => Role == MultiplayerRole.Host;
     public static bool IsClient => Role == MultiplayerRole.Client;
 
     // Scenario settings chosen by the host, with player-bound fields cleared (MultiplayerOverrides).

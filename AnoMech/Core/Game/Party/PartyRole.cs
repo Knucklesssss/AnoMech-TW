@@ -18,6 +18,5 @@ public enum PartyRole
 public static class PartyRoleExtensions
 {
     public static bool IsTank(this PartyRole role) => role is PartyRole.MainTank or PartyRole.OffTank;
-    public static bool IsDps(this PartyRole role) => (int)role >= (int)PartyRole.MeleeDpsA;
 }
 

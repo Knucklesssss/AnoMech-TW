@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
-using AnoMech.Core;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using static AnoMech.Scenarios.Top.TopConstants;
@@ -63,14 +61,6 @@ public sealed class TopP5DeltaState
     public PartyRole FarWorldRole { get; set; }
     public bool PunchExplosionUnmitigated { get; set; }
     public List<Vector3>? PunchTargets { get; set; }
-
-    public int BeyondDefenseIndex()
-    {
-        return TetherOrder.Select((role, i) => (role, i))
-                          .Where(t => t.role == BeyondDefenseTarget)
-                          .Select(t => t.i)
-                          .FirstOrDefault(0);
-    }
 
     public TopP5DeltaState(TopP5DeltaStateOverrides overrides, PartyRole playerRole)
     {

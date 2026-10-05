@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
@@ -7,7 +8,6 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using FFXIVClientStructs.FFXIV.Client.Game;
-using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using static AnoMech.Scenarios.Top.TopConstants;
 using ImGui = Dalamud.Bindings.ImGui.ImGui;
 
@@ -146,7 +146,8 @@ public sealed partial class TopP6AlphaOmegaScenario(bool unlimitedOnly = false, 
 
     public void Tick(float delta, float elapsed) { limitBreakClock += delta; }
 
-    private void Start()
+    [MemberNotNullWhen(true, nameof(boss))]
+    private bool SpawnBoss()
     {
         boss = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.AlphaOmega, NameId: BNpcNameId.AlphaOmega, Level: 90,
@@ -155,17 +156,28 @@ public sealed partial class TopP6AlphaOmegaScenario(bool unlimitedOnly = false, 
         if (boss == null)
         {
             Fail("P6 阿爾法歐米茄未能生成。");
-            return;
+            return false;
         }
         damage.MitigationSource = boss;
+        return true;
+    }
+
+    private void StartUnlimitedOnly(SimEnemy spawnedBoss, bool second)
+    {
+        world.EnforceArenaBoundary(Geometry.ArenaRadius, replace: true);
+        spawnedBoss.SetTargetable(true);
+        spawnedBoss.AddStatusParam(StatusId.CodeMi, 0);
+        foreach (var member in party.ActiveMembers())
+            member.SetPosition(new Placement(Vector3.Zero, MathF.PI));
+        world.Events.Add(1f, () => ScheduleUnlimitedWaveCannon(second));
+    }
+
+    private void Start()
+    {
+        if (!SpawnBoss()) return;
         if (unlimitedOnly)
         {
-            world.EnforceArenaBoundary(Geometry.ArenaRadius, replace: true);
-            boss.SetTargetable(true);
-            boss.AddStatusParam(StatusId.CodeMi, 0);
-            foreach (var member in party.ActiveMembers())
-                member.SetPosition(new Placement(Vector3.Zero, MathF.PI));
-            world.Events.Add(1f, () => ScheduleUnlimitedWaveCannon());
+            StartUnlimitedOnly(boss, second: false);
             return;
         }
         // Replace the zone's normal fence: the transition explicitly puts us outside it.

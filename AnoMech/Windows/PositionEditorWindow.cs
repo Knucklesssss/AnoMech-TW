@@ -128,7 +128,7 @@ public sealed class PositionEditorWindow : Window
             ImGui.TextDisabled(steps.Count == 0
                 ? "尚未觸發任何移動步驟；請先讓場景執行。"
                 : "沒有符合篩選條件的步驟。");
-            DrawIntervalEditor(practice, null);
+            DrawIntervalEditor(practice);
             return;
         }
 
@@ -182,7 +182,7 @@ public sealed class PositionEditorWindow : Window
 
         var selected = selectedPracticeStepId is null ? null : practice.FindObserved(selectedPracticeStepId);
         DrawSelectedStep(practice, world, selected);
-        DrawIntervalEditor(practice, selected);
+        DrawIntervalEditor(practice);
     }
 
     private void SetMode(PracticePositions practice, PracticePositionMode mode)
@@ -289,7 +289,7 @@ public sealed class PositionEditorWindow : Window
         draftStepId = null;
     }
 
-    private void DrawIntervalEditor(PracticePositions practice, PracticeObservedMove? selected)
+    private void DrawIntervalEditor(PracticePositions practice)
     {
         ImGui.Separator();
         ImGui.TextUnformatted("錄製軌跡／連續移動：時間區間錨點覆寫");

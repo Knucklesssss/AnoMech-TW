@@ -1,7 +1,5 @@
-﻿using System;
-using System.Numerics;
+﻿using System.Numerics;
 using AnoMech.Core.Game.Ai;
-using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Top.P6AlphaOmega.TopP6AlphaOmegaScenario;
 
@@ -44,22 +42,12 @@ public sealed class TopP6AlphaOmegaAi(bool moogle = false) : IScenarioAi<bool>
     internal static void RunUnlimited(float startAngle, bool clockwise, SimWorld world, bool moogle = false)
     {
         var ai = new AiManager(world);
-        // The source is any of the eight waymarks. Start 1.5 waymark intervals
-        // against the rotation from it. Each straight dodge clears the 6y bait.
-        var direction = clockwise ? 1f : -1f;
-        var heading = startAngle - direction * 3f * MathF.PI / 8f;
-        const float dodgeDistance = 7f; // 6y puddle + 1y clearance.
-        const float turnRadius = 2f * dodgeDistance;
-        // Chord length is one dodge, not a fixed 45-degree lap around the boss.
-        var turnAngle = 2f * MathF.Asin(dodgeDistance / (2f * turnRadius));
-        for (var step = 1; step <= 5; step++)
+        // The source is any of the eight waymarks.
+        var path = TopP6ClockSpots.UnlimitedBaitPath(startAngle, clockwise);
+        for (var step = 0; step < path.Length; step++)
         {
-            // Turn on the third bait instead of taking a third radial step
-            // to 18.9y, which would run next to the 20y electric fence.
-            var radius = Math.Min(step, 2) * dodgeDistance;
-            var angle = heading + direction * Math.Max(0, step - 2) * turnAngle;
-            var destination = new Vector2(radius * MathF.Sin(angle), -radius * MathF.Cos(angle));
-            ai.Move(FirstPuddleAt + (step - 1) * PuddleInterval + 0.05f,
+            var destination = path[step];
+            ai.Move(FirstPuddleAt + step * PuddleInterval + 0.05f,
                 () => AiMove.All(destination), jitter: 0f);
         }
         // Sixth snapshot: immediately head inward toward each clock direction.

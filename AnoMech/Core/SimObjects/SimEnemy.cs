@@ -30,7 +30,6 @@ public enum EnemyListMode
     Always,
     OnlyWhenVisible,
     Never,
-    Manual,
 }
 
 public record struct EnemySpawnConfig(
@@ -94,15 +93,13 @@ public sealed unsafe class SimEnemy : SimNpc
     }
 
     public EnemyListMode EnemyListMode { get; }
-    private bool manualInEnemyList;
 
     // OnlyWhenVisible reads the live DrawObject.IsVisible flag, so any draw-lifecycle
-    // toggle is reflected without extra plumbing; Manual lets the scenario drive it.
+    // toggle is reflected without extra plumbing.
     public bool InEnemyList => EnemyListMode switch
     {
         EnemyListMode.Always          => true,
         EnemyListMode.Never           => false,
-        EnemyListMode.Manual          => manualInEnemyList,
         EnemyListMode.OnlyWhenVisible => IsEngineVisible(),
         _ => false,
     };
@@ -260,20 +257,6 @@ public sealed unsafe class SimEnemy : SimNpc
         {
             chara->TargetableStatus &= ~((ObjectTargetableFlags)1 | ObjectTargetableFlags.IsTargetable);
         }
-    }
-
-    /// <summary>
-    /// Only executed when <see cref="EnemyListMode"/> is <see cref="EnemyListMode.Manual"/>
-    /// </summary>
-    /// <param name="inEnemyList">Will make the Enemy appear or not in the Enemy List (Enmity List)</param>
-    public void SetVisibleInEnemyList(bool inEnemyList)
-    {
-        if (EnemyListMode != EnemyListMode.Manual)
-        {
-            Plugin.Log.Warning($"SetInEnemyList({inEnemyList}) ignored: SimEnemy {DisplayName} has mode {EnemyListMode}; declare EnemyListMode.Manual in EnemySpawnConfig to use explicit toggles.");
-            return;
-        }
-        manualInEnemyList = inEnemyList;
     }
 
     /// <summary>

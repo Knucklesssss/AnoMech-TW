@@ -11,7 +11,6 @@ using Dalamud.Utility.Signatures;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Client.System.Input;
-using AnoMech.Core.Native;
 
 namespace AnoMech.Core.Native;
 

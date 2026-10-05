@@ -10,7 +10,6 @@ public class Configuration : IPluginConfiguration
     public int Version { get; set; } = 0;
 
     public bool OpenSimMenuOnInn { get; set; } = true;
-    public bool OpenSimMenuOnSupportedInstanceSolo { get; set; } = false;
     public bool EnableEventLogging { get; set; } = false;
     public bool ShowMitigationFeedback { get; set; } = true;
     public bool ShowHitRanges { get; set; } = false;

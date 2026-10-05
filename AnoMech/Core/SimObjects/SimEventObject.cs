@@ -2,7 +2,6 @@ using AnoMech.Core.Game;
 using AnoMech.Helpers;
 using AnoMech.Pointers;
 using FFXIVClientStructs.FFXIV.Client.Game.Event;
-using FFXIVClientStructs.FFXIV.Client.Game.Network;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using System.Numerics;
 
@@ -124,7 +123,7 @@ public unsafe class SimEventObject : ISimObject, IPositioned
         EObjRowId = eObjRowId;
     }
 
-    internal static SimEventObject? Spawn(EventObjectSpawnConfig config, Coordinates coordinates, EventScheduler events)
+    internal static SimEventObject? Spawn(EventObjectSpawnConfig config, Coordinates coordinates)
     {
         var packet = config.ToPacket(coordinates);
 

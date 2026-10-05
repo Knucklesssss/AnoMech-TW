@@ -1,7 +1,5 @@
-using System;
 using System.Linq;
 using System.Numerics;
-using AnoMech.Core;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
@@ -28,7 +26,7 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
     {
         state = s;
         var ai = new AiManager(world);
-        ai.Move(0.5f, InitialPositions);
+        ai.Move(0.5f, TopP5Positions.InitialPositions);
         ai.Move(13f, TetherPrePosition);
         ai.Move(17.8f, FistResolveSlots); // half a second after the fists spawn (17.3 s)
         ai.Move(28.8f, TetherResolveStep);
@@ -100,20 +98,6 @@ public class TopP5DeltaAi : IScenarioAi<TopP5DeltaState>
     protected void AdjustEyePosition(IAiPositions move)
     {
         move.MultiplyX(state.EyeSpawn.Mul);
-    }
-
-    private IAiMove InitialPositions()
-    {
-        return AiMove.Create(
-            new(-2.10f, -5.08f),
-            new(2.10f, -5.08f),
-            new(-0.7f, 5.7f),
-            new(-0.7f, 6.5f),
-            new(-0.7f, 7.3f),
-            new(0.7f, 5.7f),
-            new(0.7f, 6.5f),
-            new(0.7f, 7.3f)
-        ).NaturalOrder();
     }
 
     protected virtual IAiMove TetherPrePosition()

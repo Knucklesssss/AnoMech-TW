@@ -1,12 +1,9 @@
 using System.Collections.Generic;
 using System.Numerics;
 using AnoMech;
-using AnoMech.Core;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
-using AnoMech.Scenarios.Top.P5Delta;
-using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Scenarios.Top.TopConstants;
 
 public record TopUtils(SimWorld World)
@@ -195,12 +192,6 @@ public record TopUtils(SimWorld World)
                 .MoveForward(-20),
             new Vector3(Geometry.OpticalLaserHalfWidth, 1f, 40),
             durationSeconds: 1f);
-        
-        // World.SpawnOmen(
-        //     "vfx/omen/eff/general02f.avfx",
-        //     opticalUnit.Placement(),
-        //     new Vector3(Geometry.OpticalLaserHalfWidth, 1f, Geometry.OpticalLaserLength),
-        //     durationSeconds: 1.0f);
         foreach (var hit in World.Party.Find.InsideRect(opticalUnit.Placement(), Geometry.OpticalLaserHalfWidth, Geometry.OpticalLaserLength))
         {
             Plugin.Log.Info($"Hit: {(hit as ISimPartyMember)?.Role} by Optical Laser (lethal)");

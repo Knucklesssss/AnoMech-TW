@@ -21,8 +21,6 @@ public sealed class AstrologianCombat : HealerCombatBase
 
     public AstrologianCombat(double gcdSeconds = 2.5) : base(gcdSeconds) { }
 
-    public bool UmbralNext => umbralNext;
-    public bool HasCard(int slot) => cards[slot];
     protected override IReadOnlyList<uint> JobActions { get; } =
         [25871, 16554, 25872, 3594, 3610, 3595, 3600, 3601, 3606, 3612, 3613, 3614, 7439, 8324, 16552, 16553, 16556, 16557,
          16558, 16559, 25873, 25874, 25875, 37017, 37018, 37019, 37020, 37021, 37022, 37023, 37024, 37025, 37026, 37027,

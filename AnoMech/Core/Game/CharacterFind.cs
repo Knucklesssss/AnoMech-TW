@@ -156,11 +156,6 @@ public sealed class CharacterFind<T> where T : IPositioned
         return best;
     }
     
-    public T? Extreme(Vector3 from, bool closest, T? exclude = default)
-    {
-        return closest ? Closest(from, exclude) : Farest(from, exclude);
-    }
-
     // The member farthest from `from` on the XZ plane, optionally skipping one.
     public T? Farest(Vector3 from, T? exclude = default)
     {

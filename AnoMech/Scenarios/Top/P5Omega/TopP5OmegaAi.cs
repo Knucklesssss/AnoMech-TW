@@ -25,7 +25,7 @@ public class TopP5OmegaAi : IScenarioAi<TopP5OmegaState>
         state = s;
         helloWorld1 = solveHelloWorld1(world.Party);
         var ai = new AiManager(world);
-        ai.Move(0f, InitialPositions);
+        ai.Move(0f, TopP5Positions.InitialPositions);
         ai.Move(20f, Dodge(0), arrivalTime: 24f);
         ai.Move(24f, Dodge(1), arrivalTime: 28f);
         if (state.Markers == MarkerMode.System)
@@ -40,23 +40,9 @@ public class TopP5OmegaAi : IScenarioAi<TopP5OmegaState>
             world.Events.Add(52f, () => helloWorld2 = ReadHandPlacedSigns(world.Party, helloWorld2));
         ai.Move(48f, GatherMiddle);
         ai.Move(53f, HelloWorld2Pos, arrivalTime: 57f);
-        ai.Move(62f, InitialPositions);
+        ai.Move(62f, TopP5Positions.InitialPositions);
     }
 
-
-    private IAiMove InitialPositions()
-    {
-        return AiMove.Create(
-            new(-2.10f, -5.08f),
-            new(2.10f, -5.08f),
-            new(-0.7f, 5.7f),
-            new(-0.7f, 6.5f),
-            new(-0.7f, 7.3f),
-            new(0.7f, 5.7f),
-            new(0.7f, 6.5f),
-            new(0.7f, 7.3f)
-        ).NaturalOrder();
-    }
 
     private Func<IAiMove> Dodge(int attack)
     {

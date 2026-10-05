@@ -39,7 +39,6 @@ public sealed class DarkKnightCombat : TankCombatBase
     public double ShadowRemaining => shadowRemaining;
     public int DeliriumStacks => BuffParam(Delirium);
     public int BloodWeaponStacks => BuffParam(BloodWeapon);
-    public double SaltedEarthRemaining => BuffRemaining(SaltedEarth);
     public bool Grit => Stance;
     protected override IReadOnlyList<uint> JobActions { get; } =
         [3617, 3623, 3632, 3621, 16468, 3624, 7392, 7391, 16470, 16469, 25757, 3641, 3643, 3639, 25755, 7390, 16472, 36926,

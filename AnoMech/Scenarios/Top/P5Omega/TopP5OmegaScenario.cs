@@ -1,7 +1,6 @@
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
-using AnoMech.Core.Map;
 using AnoMech.Core.SimObjects;
 using AnoMech.Helpers;
 using System;
@@ -110,7 +109,6 @@ public sealed class TopP5OmegaScenario : IScenario
         world.Events.Add(31.63f, () => omega_M_4000A63C?.PlayActionTimeline(TimelineId.WarpOut));
         world.Events.Add(59.40f, () => omega_M_4000A63C?.SetPosition(new Placement(new Vector3(0.000f, 0.000f, 0.000f), 3.142f)));
         world.Events.Add(59.49f, () => omega_M_4000A63C?.PlayActionTimeline(TimelineId.Spawn));
-        // world.Events.Add(60.52f, () => omega_M_4000A63C?.SetVisible(true));
         world.Events.Add(63.59f, () => omega_M_4000A63C?.SetTargetable(true));
     }
 
@@ -153,7 +151,6 @@ public sealed class TopP5OmegaScenario : IScenario
         world.Events.Add(45.43f, () => omega_4000A72E?.Cast(ActionId.Blaster));
         world.Events.Add(57.53f, () => omega_4000A72E?.Cast(ActionId.BlasterEffect, castSeconds: 0f, targetId: omega_4000A72E?.GameObjectId));
         world.Events.Add(60.65f, () => omega_4000A72E?.PlayActionTimeline(TimelineId.WarpOut));
-        // world.Events.Add(61.44f, () => omega_4000A72E?.SetVisible(false));
         world.Events.Add(63.07f, () => omega_4000A72E?.Despawn());
         
         for (int index = 0; index < 2; index++)

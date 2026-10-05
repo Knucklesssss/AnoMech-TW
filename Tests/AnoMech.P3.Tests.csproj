@@ -80,6 +80,7 @@
     <Compile Include="../AnoMech/Core/Game/EventScheduler.cs" Link="Production/EventScheduler.cs" />
     <Compile Include="../AnoMech/Core/Game/Party/PartyRole.cs" Link="Production/PartyRole.cs" />
     <Compile Include="../AnoMech/Scenarios/Top/TopConstants.cs" Link="Production/TopConstants.cs" />
+    <Compile Include="../AnoMech/Scenarios/Top/TopP5Positions.cs" Link="Production/TopP5Positions.cs" />
     <Compile Include="../AnoMech/Scenarios/Top/P3HelloWorld/TopP3HelloWorldAi.cs" Link="Production/TopP3HelloWorldAi.cs" />
     <Compile Include="../AnoMech/Scenarios/Top/P3HelloWorld/TopP3HelloWorldMechanics.cs" Link="Production/TopP3HelloWorldMechanics.cs" />
     <Compile Include="../AnoMech/Scenarios/Top/P3HelloWorld/TopP3TransitionRules.cs" Link="Production/TopP3TransitionRules.cs" />

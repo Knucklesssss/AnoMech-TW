@@ -1,10 +1,7 @@
-using System;
-using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Native;
 using AnoMech.Pointers;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
-using FFXIVClientStructs.FFXIV.Client.Game.Object;
 
 namespace AnoMech.Core.SimObjects;
 

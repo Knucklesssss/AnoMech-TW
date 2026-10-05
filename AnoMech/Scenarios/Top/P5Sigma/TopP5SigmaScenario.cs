@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using AnoMech.Core;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
-using AnoMech.Core.Map;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Top.TopConstants;
 

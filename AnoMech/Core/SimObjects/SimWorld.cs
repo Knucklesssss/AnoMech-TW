@@ -4,7 +4,6 @@ using AnoMech.Core.Game.Ai;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using AnoMech.Core;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Party;
@@ -103,7 +102,7 @@ public sealed class SimWorld : ISimObject, IDisposable
     // side of the engine — see SimEventObject / EventObjectSpawn for details.
     public SimEventObject? SpawnEventObject(EventObjectSpawnConfig config)
     {
-        var eo = SimEventObject.Spawn(config, Coordinates, Events);
+        var eo = SimEventObject.Spawn(config, Coordinates);
         if (eo != null) children.Add(eo);
         return eo;
     }

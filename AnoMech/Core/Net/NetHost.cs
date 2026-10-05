@@ -38,13 +38,7 @@ public sealed class NetHost : IDisposable
     {
         RoomId = roomId;
         this.log = log;
-        manager = new NetManager(listener)
-        {
-            AutoRecycle = true,
-            IPv6Enabled = false,
-            DisconnectTimeout = NetProtocol.DisconnectTimeoutMs,
-            UpdateTime = NetProtocol.UpdateTimeMs,
-        };
+        manager = NetProtocol.CreateManager(listener);
         listener.ConnectionRequestEvent += OnConnectionRequest;
         listener.PeerConnectedEvent += OnPeerConnected;
         listener.PeerDisconnectedEvent += OnPeerDisconnected;

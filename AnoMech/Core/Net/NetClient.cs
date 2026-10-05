@@ -29,13 +29,7 @@ public sealed class NetClient : IDisposable
     {
         this.playerName = playerName;
         this.log = log;
-        manager = new NetManager(listener)
-        {
-            AutoRecycle = true,
-            IPv6Enabled = false,
-            DisconnectTimeout = NetProtocol.DisconnectTimeoutMs,
-            UpdateTime = NetProtocol.UpdateTimeMs,
-        };
+        manager = NetProtocol.CreateManager(listener);
         listener.PeerDisconnectedEvent += OnPeerDisconnected;
         listener.NetworkReceiveEvent += OnNetworkReceive;
     }

@@ -21,6 +21,14 @@ public static class NetProtocol
 
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
     public static double NowMs => Clock.Elapsed.TotalMilliseconds;
+
+    public static NetManager CreateManager(INetEventListener listener) => new(listener)
+    {
+        AutoRecycle = true,
+        IPv6Enabled = false,
+        DisconnectTimeout = DisconnectTimeoutMs,
+        UpdateTime = UpdateTimeMs,
+    };
 }
 
 public enum MessageType : byte

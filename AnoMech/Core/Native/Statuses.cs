@@ -1,7 +1,4 @@
-using System;
-using System.Runtime.InteropServices;
 using AnoMech.Pointers;
-using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 

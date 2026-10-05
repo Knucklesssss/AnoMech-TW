@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 
@@ -60,9 +59,6 @@ internal sealed class VfxCaptureTracker
         entries[key] = started;
         return true;
     }
-
-    public bool TryFind(RecordedVfxKind kind, nint address, out TrackedVfx tracked)
-        => entries.TryGetValue((kind, address), out tracked);
 
     public bool TryTransform(RecordedVfxKind kind, nint address, VfxTransform transform,
                              out TrackedVfx tracked, out bool changed)

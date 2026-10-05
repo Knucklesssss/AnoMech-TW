@@ -50,22 +50,12 @@ public sealed class TopP6FullAi(bool moogle = false) : IScenarioAi<bool>
         var ai = new AiManager(world);
         // This mechanic's bait path starts at center; idle gathering resumes later.
         Move(ai, world, 0f, () => AiMove.All(Vector2.Zero));
-        // Start 1.5 waymark intervals against the rotation from the sampled source.
         // Rotate only this bait path; the later clockspots and B stack stay fixed.
-        var direction = clockwise ? 1f : -1f;
-        var heading = startAngle - direction * 3f * MathF.PI / 8f;
-        const float dodgeDistance = 7f; // 6y puddle + 1y clearance.
-        const float turnRadius = 2f * dodgeDistance;
-        // Chord length is one dodge, not a fixed 45-degree lap around the boss.
-        var turnAngle = 2f * MathF.Asin(dodgeDistance / (2f * turnRadius));
-        for (var step = 1; step <= 5; step++)
+        var path = TopP6ClockSpots.UnlimitedBaitPath(startAngle, clockwise);
+        for (var step = 0; step < path.Length; step++)
         {
-            // Turn on the third bait instead of taking a third radial step
-            // to 18.9y, which would run next to the 20y electric fence.
-            var radius = Math.Min(step, 2) * dodgeDistance;
-            var angle = heading + direction * Math.Max(0, step - 2) * turnAngle;
-            var destination = new Vector2(radius * MathF.Sin(angle), -radius * MathF.Cos(angle));
-            Move(ai, world, FirstPuddleAt + (step - 1) * PuddleInterval + 0.05f,
+            var destination = path[step];
+            Move(ai, world, FirstPuddleAt + step * PuddleInterval + 0.05f,
                 () => AiMove.All(destination));
         }
         // Sixth snapshot: immediately head inward toward each clock direction.

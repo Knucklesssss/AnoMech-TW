@@ -37,4 +37,27 @@ internal static class TopP6ClockSpots
             new(-cardinal, -offset), h2, new(-diagonal, diagonal),
             new(diagonal, diagonal), new(offset, -cardinal), new(diagonal, -diagonal)).NaturalOrder();
     }
+
+    // Unlimited Wave Cannon bait path: five destinations, one per puddle. Starts 1.5
+    // waymark intervals against the rotation from the source waymark; each straight
+    // dodge clears the 6y bait.
+    internal static Vector2[] UnlimitedBaitPath(float startAngle, bool clockwise)
+    {
+        var direction = clockwise ? 1f : -1f;
+        var heading = startAngle - direction * 3f * MathF.PI / 8f;
+        const float dodgeDistance = 7f; // 6y puddle + 1y clearance.
+        const float turnRadius = 2f * dodgeDistance;
+        // Chord length is one dodge, not a fixed 45-degree lap around the boss.
+        var turnAngle = 2f * MathF.Asin(dodgeDistance / (2f * turnRadius));
+        var path = new Vector2[5];
+        for (var step = 1; step <= path.Length; step++)
+        {
+            // Turn on the third bait instead of taking a third radial step
+            // to 18.9y, which would run next to the 20y electric fence.
+            var radius = Math.Min(step, 2) * dodgeDistance;
+            var angle = heading + direction * Math.Max(0, step - 2) * turnAngle;
+            path[step - 1] = new Vector2(radius * MathF.Sin(angle), -radius * MathF.Cos(angle));
+        }
+        return path;
+    }
 }

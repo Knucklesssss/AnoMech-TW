@@ -28,7 +28,7 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
 
         markingsOrder = BuildMarkingsOrder(world);
 
-        ai.Move(0.5f, InitialPositions);
+        ai.Move(0.5f, TopP5Positions.InitialPositions);
         ai.Move(14.1f, LineupNextToOmegaM);
         ai.Move(WaveCannonMoveAt, WaveCannonSpread, arrivalTime: 29f);
         ai.Move(32f, KnockbackPrePosition);
@@ -39,11 +39,11 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
         else
             world.Events.Add(49f, () => markingsOrder = HandPlacedSigns.Reorder(
                                  world.Party, markingsOrder, HandPlacedPlan, state.HelloWorldTargets.List));
-        ai.Move(44f, InitialPositions, jitter: 3f);
+        ai.Move(44f, TopP5Positions.InitialPositions, jitter: 3f);
         ai.Move(50f, RearLasersPrePosition, arrivalTime: 56.5f);
         ai.Move(58f, AdjustForLegs, arrivalTime: 60.5f);
         ai.Move(62f, HelloWorldPositions, arrivalTime: 66.5f);
-        ai.Move(73f, InitialPositions);
+        ai.Move(73f, TopP5Positions.InitialPositions);
     }
 
     protected virtual RoleList BuildMarkingsOrder(SimWorld world)
@@ -52,20 +52,6 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
         var hWJumpsOrder = RoleList.AllExcept(world.Party, state.HelloWorldTargets.List.Concat(handBait.List).ToArray());
         return new(world.Party, [handBait[0], hWJumpsOrder[0], handBait[1], hWJumpsOrder[1],
                         hWJumpsOrder[2], hWJumpsOrder[3], state.HelloWorldTargets[0], state.HelloWorldTargets[1]]);
-    }
-
-    private IAiMove InitialPositions()
-    {
-        return AiMove.Create(
-            new(-2.10f, -5.08f),
-            new(2.10f, -5.08f),
-            new(-0.7f, 5.7f),
-            new(-0.7f, 6.5f),
-            new(-0.7f, 7.3f),
-            new(0.7f, 5.7f),
-            new(0.7f, 6.5f),
-            new(0.7f, 7.3f)
-        ).NaturalOrder();
     }
 
     protected virtual IAiMove LineupNextToOmegaM()

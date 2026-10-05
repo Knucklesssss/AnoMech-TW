@@ -1,10 +1,7 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using AnoMech.Core.Combat;
 using AnoMech.Core.Game;
-using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Top.TopConstants;
@@ -76,16 +73,7 @@ public sealed partial class TopP6AlphaOmegaScenario
 
     private void StartExtended()
     {
-        boss = world.SpawnEnemy(new EnemySpawnConfig(
-            BNpcBaseId: BNpcBaseId.AlphaOmega, NameId: BNpcNameId.AlphaOmega, Level: 90,
-            Targetable: false, EnemyList: EnemyListMode.Always, IsVisible: true,
-            Placement: new Placement(Vector3.Zero, -MathF.PI)));
-        if (boss == null)
-        {
-            Fail("P6 阿爾法歐米茄未能生成。");
-            return;
-        }
-        damage.MitigationSource = boss;
+        if (!SpawnBoss()) return;
         InitializeLimitBreakState(postMemory: unlimitedOnly || meteorOnly);
         if (meteorOnly)
         {
@@ -107,12 +95,7 @@ public sealed partial class TopP6AlphaOmegaScenario
         }
         if (unlimitedOnly)
         {
-            world.EnforceArenaBoundary(Geometry.ArenaRadius, replace: true);
-            boss.SetTargetable(true);
-            boss.AddStatusParam(StatusId.CodeMi, 0);
-            foreach (var member in party.ActiveMembers())
-                member.SetPosition(new Placement(Vector3.Zero, MathF.PI));
-            world.Events.Add(1f, () => ScheduleUnlimitedWaveCannon(startAtSecondUnlimited));
+            StartUnlimitedOnly(boss, startAtSecondUnlimited);
             return;
         }
         // Start just inside the normal 20y fence. Keep the local player manual;

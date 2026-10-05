@@ -2,8 +2,6 @@ using System;
 using Dalamud.Game;
 using Dalamud.Game.ClientState.Objects;
 using Dalamud.Game.Command;
-using Dalamud.Game.DutyState;
-using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.IoC;
 using Dalamud.Plugin;
@@ -134,7 +132,6 @@ public sealed class Plugin : IDalamudPlugin
         GameMainPointers.Initialize();
         ModelContainerPointers.Initialize();
         PacketDispatcherPointers.Initialize();
-        RsfPointers.Initialize();
         StatusManagerPointers.Initialize();
         TimelineContainerPointers.Initialize();
         VfxContainerPointers.Initialize();
@@ -146,12 +143,10 @@ public sealed class Plugin : IDalamudPlugin
             typeof(CharacterManagerPointers), typeof(EventFrameworkPointers),
             typeof(EventObjectManagerPointers), typeof(EventObjectPointers),
             typeof(GameMainPointers), typeof(ModelContainerPointers),
-            typeof(PacketDispatcherPointers), typeof(RsfPointers),
+            typeof(PacketDispatcherPointers),
             typeof(StatusManagerPointers), typeof(TimelineContainerPointers),
             typeof(VfxContainerPointers), typeof(VfxObjectPointers),
             typeof(VfxDataPointers));
-
-        Log.Information($"===A cool log message from {PluginInterface.Manifest.Name}===");
     }
 
     public void Dispose()
@@ -440,9 +435,5 @@ public sealed class Plugin : IDalamudPlugin
 
     public void ToggleConfigUi() => ConfigWindow.Toggle();
     public void ToggleMultiplayerUi() => MainWindow.ShowTab(AnoMech.Windows.MainWindow.MainTab.Multiplayer);
-    public void ToggleChainUi() => MainWindow.ShowTab(AnoMech.Windows.MainWindow.MainTab.Chain);
-    public void TogglePartyListOrderUi() => MainWindow.ShowTab(AnoMech.Windows.MainWindow.MainTab.PartyOrder);
-    public void ToggleJobSupportUi() => MainWindow.ShowTab(AnoMech.Windows.MainWindow.MainTab.JobSupport);
     public void ToggleMainUi() => MainWindow.Toggle();
-    public void TogglePositionEditorUi() => PositionEditorWindow.Toggle();
 }

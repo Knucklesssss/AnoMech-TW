@@ -144,9 +144,6 @@ public static class TopP3MonitorRules
         new(-15f, 0f, 10.5f),
     ];
 
-    public static readonly string[] RoleSelectorLabels =
-        ["自動", "H1", "MT", "ST", "D1", "D2", "D3", "D4", "H2"];
-
     public static TopP3MonitorAssignment Assign(IReadOnlyCollection<PartyRole> monitorRoles)
     {
         var selected = monitorRoles.ToArray();
@@ -182,17 +179,6 @@ public static class TopP3MonitorRules
 
     public static string PriorityLabel => string.Join(
         " > ", Priority.Select(RoleLabel));
-
-    public static PartyRole? RoleForSelectorIndex(int index)
-    {
-        if (index == 0) return null;
-        if (index < 0 || index > Priority.Count)
-            throw new ArgumentOutOfRangeException(nameof(index));
-        return Priority[index - 1];
-    }
-
-    public static int SelectorIndex(PartyRole? role)
-        => role is { } value ? PriorityIndex(value) + 1 : 0;
 
     public static Vector3 QueuePositionFor(PartyRole role)
     {
