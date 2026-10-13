@@ -136,10 +136,16 @@ public sealed class TeaP15LimitCutScenario : IScenario
             }
             member.AddStatus(StatusId.PhysicalVulnerabilityUp, 10f);
             member.AddStatus(StatusId.MagicVulnerabilityUp, 10f);
-            if (!member.HasStatus(StatusId.ArmsLength) && !member.HasStatus(StatusId.Surecast))
+            if (!ResistsKnockback(member))
                 (member as ISimPartyMember)?.Knockback(source, knockback);
         }
     }
+
+    private bool ResistsKnockback(SimCharacter member)
+        => HasStatus(member, StatusId.ArmsLength) || HasStatus(member, StatusId.Surecast);
+
+    private bool HasStatus(SimCharacter member, ushort statusId)
+        => member.HasStatus(statusId) || (member is SimPlayer && world.Combat is { } combat && combat.HasJobStatus(statusId));
 
     private SimCharacter? Member(int number) => party.Get(state.Order[number - 1]);
 

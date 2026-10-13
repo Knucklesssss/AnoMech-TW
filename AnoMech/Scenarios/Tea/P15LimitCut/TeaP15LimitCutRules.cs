@@ -28,6 +28,8 @@ public static class TeaP15LimitCutRules
     public const float AlphaSwordKnockback = 5f;
     public const float BlasstyKnockback = 20f;
     public const float BraceLead = 1.5f;
+    // Leaning toward the first blast lets the stack reach it before the second one lands beside the path.
+    public const float OpeningLean = 3f;
 
     public static readonly float[] HawkTimes = [5.1f, 7.3f, 9.5f, 11.7f, 13.9f, 16.1f, 18.3f, 20.6f, 22.8f, 25.0f];
     public static readonly float[] HitTimes = [12.5f, 14.0f, 17.2f, 18.7f, 21.9f, 23.4f, 26.5f, 28.0f];
@@ -97,14 +99,17 @@ public static class TeaP15LimitCutRules
     }
 
     // A pair rejoins together after the charge, so the odd number never walks across it.
-    public static float RejoinTime(int number) => HitTime(IsOdd(number) ? number + 1 : number) + 0.1f;
+    // The step-4 pair waits for #8: the way back to the stack crosses the middle blast at 25.0
+    // and then the #8 charge, while its own spot is clear of both.
+    public static float RejoinTime(int number)
+        => HandleStep(number) == 4 ? HitTime(8) + 0.1f : HitTime(IsOdd(number) ? number + 1 : number) + 0.1f;
 
     public static Vector2 GroupSpot(HawkPattern pattern, float time)
     {
         var step = -1;
         foreach (var move in GroupMoves)
             if (move.Time <= time) step = move.Step;
-        return step < 0 ? Vector2.Zero : StepCenter(pattern, step);
+        return step < 0 ? OnRing(StartAngle(pattern), OpeningLean) : StepCenter(pattern, step);
     }
 
     public static Vector2 Destination(HawkPattern pattern, int number, float time)

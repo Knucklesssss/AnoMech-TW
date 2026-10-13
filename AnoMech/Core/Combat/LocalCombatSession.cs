@@ -523,6 +523,9 @@ public sealed unsafe class LocalCombatSession : IDisposable
         if (Plugin.LogManager.Enabled) native.SampleHotbarRecast();
         if (probe) { castProbeLogged = true; Log($"CastProbe afterMirror {native.CastDebugState()}"); }
     }
+    // The player's own buffs live in the job rules, not the sim status list HasStatus reads.
+    public bool HasJobStatus(ushort statusId) => Active && model.HasActiveStatus(statusId);
+
     public bool SurviveLethal()
     {
         if (!Active || !model.SurviveLethal()) return false;

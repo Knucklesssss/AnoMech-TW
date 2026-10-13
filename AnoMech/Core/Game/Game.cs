@@ -82,13 +82,14 @@ public sealed class Game : IDisposable
             new TopP5SigmaScenario(),
             new TopP5OmegaScenario(),
             new UltimatePredationScenario(),
-            new AnoMech.Scenarios.Tea.P15LimitCut.TeaP15LimitCutScenario(),
             new AnoMech.Scenarios.Top.P6AlphaOmega.TopP6AlphaOmegaScenario(),
             new AnoMech.Scenarios.Top.P6AlphaOmega.TopP6AlphaOmegaScenario(unlimitedOnly: true),
             new AnoMech.Scenarios.Top.P6AlphaOmega.TopP6AlphaOmegaScenario(extendedStart: "full"),
             new AnoMech.Scenarios.Top.P6AlphaOmega.TopP6AlphaOmegaScenario(unlimitedOnly: true, extendedStart: "unlimited"),
             new AnoMech.Scenarios.Top.P6AlphaOmega.TopP6AlphaOmegaScenario(unlimitedOnly: true, extendedStart: "unlimited-second"),
-            new AnoMech.Scenarios.Top.P6AlphaOmega.TopP6AlphaOmegaScenario(extendedStart: "cosmo-meteor")
+            new AnoMech.Scenarios.Top.P6AlphaOmega.TopP6AlphaOmegaScenario(extendedStart: "cosmo-meteor"),
+            // Appended: multiplayer addresses scenarios by index, so inserting earlier would remap them.
+            new AnoMech.Scenarios.Tea.P15LimitCut.TeaP15LimitCutScenario()
         };
 
         // Derive the zone tree from the flat registry (first-appearance order).

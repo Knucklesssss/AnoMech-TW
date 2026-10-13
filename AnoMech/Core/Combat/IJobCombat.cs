@@ -58,6 +58,12 @@ public readonly record struct JobMove(JobMoveKind Kind, float Distance = 0, bool
 
 public readonly record struct JobStatus(ushort Id, double Remaining, ushort Param);
 
+public static class JobCombatExtensions
+{
+    public static bool HasActiveStatus(this IJobCombat rules, ushort statusId)
+        => rules.Statuses().Any(s => s.Id == statusId && s.Remaining > 0);
+}
+
 // GcdProbeAction lives here, not on the rules: the session reads the GCD
 // duration from the client before it can construct the rules.
 public sealed record JobCombatEntry(byte ClassJob, byte Level, uint GcdProbeAction, Func<double, IJobCombat> CreateRules);

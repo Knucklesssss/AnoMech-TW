@@ -1,4 +1,5 @@
 using System.Numerics;
+using AnoMech.Core.Combat;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios.Tea.P15LimitCut;
@@ -24,8 +25,10 @@ internal static class TeaP15LimitCutChecks
             CheckArrivals(pattern);
             CheckInsideArena(pattern);
             CheckMoves(pattern);
+            CheckTravelledPositions(pattern);
         }
         CheckState();
+        CheckArmsLengthIsVisibleToScenario();
         Console.WriteLine("TEA P1.5 checks passed.");
     }
 
@@ -129,7 +132,7 @@ internal static class TeaP15LimitCutChecks
     {
         for (var n = 1; n <= 8; n++)
         {
-            Check(MoveAt(p, n, MoveTimes[0], null) == Vector2.Zero, "Everyone starts stacked in the middle.");
+            Check(MoveAt(p, n, MoveTimes[0], null) == OnRing(StartAngle(p), OpeningLean), "Everyone starts stacked near the middle, leaning toward the first blast.");
             for (var t = 0.5f; t <= 30f; t += 0.05f)
                 if (Destination(p, n, t) != Destination(p, n, t - 0.05f))
                     Check(MoveTimes.Any(m => m > t - 0.05f && m <= t), $"{p} #{n} only changes destination at a scheduled move time.");
@@ -161,6 +164,60 @@ internal static class TeaP15LimitCutChecks
 
         var shared = MultiplayerOverrides.Sanitize(new TeaP15LimitCutStateOverrides { PlayerNumber = 3, Pattern = HawkPattern.NorthEast });
         Check(shared.PlayerNumber == null && shared.Pattern == HawkPattern.NorthEast, "The host's own number is not sent to clients; the hawk pattern is.");
+    }
+
+    private static void CheckTravelledPositions(HawkPattern p)
+    {
+        for (var shot = 0; shot < HawkTimes.Length; shot++)
+        for (var n = 1; n <= 8; n++)
+        {
+            var at = Travelled(p, n, HawkTimes[shot]);
+            foreach (var c in HawkCenters(p, shot))
+                Check(Vector2.Distance(at, c) >= HawkRadius + AiJitter, $"{p} #{n} running between spots clears hawk blaster {shot + 1}.");
+        }
+        for (var n = 1; n <= 8; n += 2)
+        {
+            var facing = HandleFacing(p, n);
+            var chaser = ChaserTeleport(Travelled(p, n, HitTime(n) - 0.5f), facing);
+            var alpha = HitTime(n);
+            for (var m = 1; m <= 8; m++)
+                if (m != n) Check(ClearOf(q => InsideAlphaSword(chaser, facing, q), Travelled(p, m, alpha)), $"{p} alpha sword on #{n} misses #{m} on the move.");
+            var charge = HitTime(n + 1);
+            var rotation = FaceToward(chaser, Travelled(p, n + 1, charge));
+            for (var m = 1; m <= 8; m++)
+                if (m != n + 1) Check(ClearOf(q => InsideBlassty(chaser, rotation, q), Travelled(p, m, charge)), $"{p} charge on #{n + 1} misses #{m} on the move.");
+        }
+    }
+
+    private static Vector2 Travelled(HawkPattern p, int n, float time)
+    {
+        var position = Destination(p, n, MoveTimes[0]);
+        for (var i = 1; i < MoveTimes.Count && MoveTimes[i] <= time; i++)
+        {
+            var until = i + 1 < MoveTimes.Count ? MathF.Min(MoveTimes[i + 1], time) : time;
+            position = Toward(position, Destination(p, n, MoveTimes[i]), (until - MoveTimes[i]) * RunSpeed);
+        }
+        return position;
+    }
+
+    private static Vector2 Toward(Vector2 from, Vector2 to, float step)
+    {
+        var offset = to - from;
+        var length = offset.Length();
+        return length <= step ? to : from + offset / length * step;
+    }
+
+    private static bool ClearOf(Func<Vector2, bool> inside, Vector2 point)
+        => !inside(point) && Enumerable.Range(0, 8).All(i => !inside(point + OnRing(i * MathF.PI / 4f, AiJitter)));
+
+    private static void CheckArmsLengthIsVisibleToScenario()
+    {
+        var dragoon = new DragoonCombat();
+        Check(!dragoon.HasActiveStatus(1209), "No arm's length before pressing it.");
+        dragoon.TryUse(7548, false, false, true);
+        Check(dragoon.HasActiveStatus(1209), "The player's own arm's length shows up as an active job status.");
+        dragoon.Advance(6.1);
+        Check(!dragoon.HasActiveStatus(1209), "Arm's length stops counting once it runs out.");
     }
 
     private static bool Near(Vector2 a, Vector2 b) => Vector2.Distance(a, b) < 1e-3f;
