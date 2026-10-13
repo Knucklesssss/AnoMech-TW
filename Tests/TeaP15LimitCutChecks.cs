@@ -1,0 +1,147 @@
+using System.Numerics;
+using AnoMech.Scenarios.Tea.P15LimitCut;
+using static AnoMech.Scenarios.Tea.P15LimitCut.TeaP15LimitCutRules;
+
+internal static class TeaP15LimitCutChecks
+{
+    private const float AiJitter = 0.3f;
+    private const float RunSpeed = 6f;
+    private const float ArenaRadius = 20f;
+
+    public static void Run()
+    {
+        CheckHandleSteps();
+        CheckHawkGeometry();
+        CheckForgottenArmsLength();
+        foreach (var pattern in Enum.GetValues<HawkPattern>())
+        {
+            CheckHawkSafety(pattern);
+            CheckCleaves(pattern);
+            CheckWrongFacing(pattern);
+            CheckEvenStayingInStack(pattern);
+            CheckArrivals(pattern);
+            CheckInsideArena(pattern);
+            CheckMoves(pattern);
+        }
+        Console.WriteLine("TEA P1.5 checks passed.");
+    }
+
+    private static void CheckHandleSteps()
+    {
+        var steps = Enumerable.Range(1, 8).Select(HandleStep).ToArray();
+        Check(steps.SequenceEqual([1, 1, 3, 3, 4, 4, 5, 5]), "1211 handle steps are 1,1,3,3,4,4,5,5.");
+        int[] gaps = [steps[0], steps[2] - steps[0], steps[4] - steps[2], steps[6] - steps[4]];
+        Check(gaps.SequenceEqual([1, 2, 1, 1]), "Gaps between pairs read 1-2-1-1.");
+    }
+
+    private static void CheckHawkGeometry()
+    {
+        Check(Near(StepCenter(HawkPattern.North, 0), new Vector2(0, -HawkOffset)), "North pattern starts due north.");
+        foreach (var p in Enum.GetValues<HawkPattern>())
+        for (var step = 0; step < 4; step++)
+        {
+            var a = StepCenter(p, step);
+            var b = StepCenter(p, step + 1);
+            Check(a.X * b.Y - a.Y * b.X > 0, "Each step turns clockwise on a north-up map.");
+            Check(Near(StepCenter(p, step + 4), -a), "Step k+4 is the diagonal partner of step k.");
+        }
+        Check(HawkCenters(HawkPattern.West, 4).SequenceEqual([Vector2.Zero]) && HawkCenters(HawkPattern.West, 9).SequenceEqual([Vector2.Zero]),
+            "Shots 5 and 10 hit the middle.");
+    }
+
+    private static void CheckForgottenArmsLength()
+        => Check(OddRadius + AlphaSwordKnockback > ArenaRadius, "An odd number without arm's length is knocked out of the arena.");
+
+    private static void CheckHawkSafety(HawkPattern p)
+    {
+        for (var shot = 0; shot < HawkTimes.Length; shot++)
+        for (var n = 1; n <= 8; n++)
+        {
+            var spot = Destination(p, n, HawkTimes[shot]);
+            foreach (var c in HawkCenters(p, shot))
+                Check(Vector2.Distance(spot, c) >= HawkRadius + AiJitter, $"{p} #{n} clears hawk blaster {shot + 1} by the AI jitter.");
+        }
+    }
+
+    private static void CheckCleaves(HawkPattern p)
+    {
+        for (var n = 1; n <= 8; n += 2)
+        {
+            var facing = HandleFacing(p, n);
+            var chaser = ChaserTeleport(HandleSpot(p, n), facing);
+            var alpha = HitTime(n);
+            Check(InsideAlphaSword(chaser, facing, Destination(p, n, alpha)), $"{p} alpha sword hits #{n}.");
+            for (var m = 1; m <= 8; m++)
+                if (m != n) Check(!InsideAlphaSword(chaser, facing, Destination(p, m, alpha)), $"{p} alpha sword on #{n} misses #{m}.");
+
+            var charge = HitTime(n + 1);
+            var target = Destination(p, n + 1, charge);
+            var rotation = FaceToward(chaser, target);
+            Check(InsideBlassty(chaser, rotation, target), $"{p} charge hits #{n + 1}.");
+            for (var m = 1; m <= 8; m++)
+                if (m != n + 1) Check(!InsideBlassty(chaser, rotation, Destination(p, m, charge)), $"{p} charge on #{n + 1} misses #{m}.");
+        }
+    }
+
+    private static void CheckWrongFacing(HawkPattern p)
+    {
+        for (var n = 1; n <= 8; n += 2)
+        {
+            var inward = HandleFacing(p, n) + MathF.PI;
+            var chaser = ChaserTeleport(HandleSpot(p, n), inward);
+            Check(InsideAlphaSword(chaser, inward, Destination(p, n + 1, HitTime(n))), $"{p} #{n} facing inward drags the cleave onto #{n + 1}.");
+        }
+    }
+
+    private static void CheckEvenStayingInStack(HawkPattern p)
+    {
+        for (var n = 2; n <= 8; n += 2)
+        {
+            var charge = HitTime(n);
+            var chaser = ChaserTeleport(HandleSpot(p, n - 1), HandleFacing(p, n - 1));
+            var stack = GroupSpot(p, charge);
+            Check(InsideBlassty(chaser, FaceToward(chaser, stack), stack), $"{p} #{n} staying in the stack pulls the charge through it.");
+        }
+    }
+
+    private static void CheckArrivals(HawkPattern p)
+    {
+        for (var n = 1; n <= 8; n++)
+        {
+            var peel = PeelOffTime(n);
+            var from = Destination(p, n, peel - 0.01f);
+            Check(peel + Vector2.Distance(from, HandleSpot(p, n)) / RunSpeed <= BraceTime(n), $"{p} #{n} reaches the handle spot before bracing.");
+            Check(BraceTime(n) < HitTime(n) - 0.5f, $"#{n} braces before the chaser teleports.");
+        }
+    }
+
+    private static void CheckInsideArena(HawkPattern p)
+    {
+        for (var n = 1; n <= 8; n++)
+        for (var t = 0f; t <= 30f; t += 0.05f)
+            Check(Destination(p, n, t).Length() <= ArenaRadius - 0.5f, $"{p} #{n} stays inside the arena.");
+    }
+
+    private static void CheckMoves(HawkPattern p)
+    {
+        for (var n = 1; n <= 8; n++)
+        {
+            Check(MoveAt(p, n, MoveTimes[0], null) == Vector2.Zero, "Everyone starts stacked in the middle.");
+            for (var t = 0.5f; t <= 30f; t += 0.05f)
+                if (Destination(p, n, t) != Destination(p, n, t - 0.05f))
+                    Check(MoveTimes.Any(m => m > t - 0.05f && m <= t), $"{p} #{n} only changes destination at a scheduled move time.");
+            for (var i = 1; i < MoveTimes.Count; i++)
+            {
+                var moved = Destination(p, n, MoveTimes[i]) != Destination(p, n, MoveTimes[i - 1]);
+                Check(MoveAt(p, n, MoveTimes[i], MoveTimes[i - 1]).HasValue == moved, $"{p} #{n} gets a move order only when its destination changes.");
+            }
+        }
+    }
+
+    private static bool Near(Vector2 a, Vector2 b) => Vector2.Distance(a, b) < 1e-3f;
+
+    private static void Check(bool value, string message)
+    {
+        if (!value) throw new Exception(message);
+    }
+}

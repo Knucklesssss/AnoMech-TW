@@ -85,6 +85,7 @@
     <Compile Include="../AnoMech/Scenarios/Top/P3HelloWorld/TopP3HelloWorldMechanics.cs" Link="Production/TopP3HelloWorldMechanics.cs" />
     <Compile Include="../AnoMech/Scenarios/Top/P3HelloWorld/TopP3TransitionRules.cs" Link="Production/TopP3TransitionRules.cs" />
     <Compile Include="../AnoMech/Scenarios/Top/P3HelloWorld/TopP3Transition.cs" Link="Production/TopP3Transition.cs" />
+    <Compile Include="../AnoMech/Scenarios/Tea/P15LimitCut/TeaP15LimitCutRules.cs" Link="Production/TeaP15LimitCutRules.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../AnoMech/Core/Game/SimRandom.cs" Link="Production/SimRandom.cs" />
