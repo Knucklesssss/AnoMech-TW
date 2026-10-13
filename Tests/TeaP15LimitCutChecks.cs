@@ -1,4 +1,6 @@
 using System.Numerics;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios.Tea.P15LimitCut;
 using static AnoMech.Scenarios.Tea.P15LimitCut.TeaP15LimitCutRules;
 
@@ -23,6 +25,7 @@ internal static class TeaP15LimitCutChecks
             CheckInsideArena(pattern);
             CheckMoves(pattern);
         }
+        CheckState();
         Console.WriteLine("TEA P1.5 checks passed.");
     }
 
@@ -136,6 +139,28 @@ internal static class TeaP15LimitCutChecks
                 Check(MoveAt(p, n, MoveTimes[i], MoveTimes[i - 1]).HasValue == moved, $"{p} #{n} gets a move order only when its destination changes.");
             }
         }
+    }
+
+    private static void CheckState()
+    {
+        foreach (var role in Enum.GetValues<PartyRole>())
+        for (var number = 1; number <= 8; number++)
+        {
+            var state = new TeaP15LimitCutState(new TeaP15LimitCutStateOverrides { PlayerNumber = number, Pattern = HawkPattern.West }, role);
+            Check(state.Order.Distinct().Count() == 8, "Every role holds exactly one number.");
+            Check(state.Order[number - 1] == role && state.NumberOf(role) == number, "The player's chosen number sticks.");
+            Check(state.Pattern == HawkPattern.West, "The chosen hawk pattern sticks.");
+        }
+
+        foreach (var bad in new int?[] { null, 0, 9, -3 })
+        {
+            var state = new TeaP15LimitCutState(new TeaP15LimitCutStateOverrides { PlayerNumber = bad }, PartyRole.CasterDps);
+            Check(Enum.IsDefined(state.Pattern) && state.NumberOf(PartyRole.CasterDps) is >= 1 and <= 8 && state.Order.Distinct().Count() == 8,
+                "Unset or out-of-range overrides still produce a valid run.");
+        }
+
+        var shared = MultiplayerOverrides.Sanitize(new TeaP15LimitCutStateOverrides { PlayerNumber = 3, Pattern = HawkPattern.NorthEast });
+        Check(shared.PlayerNumber == null && shared.Pattern == HawkPattern.NorthEast, "The host's own number is not sent to clients; the hawk pattern is.");
     }
 
     private static bool Near(Vector2 a, Vector2 b) => Vector2.Distance(a, b) < 1e-3f;

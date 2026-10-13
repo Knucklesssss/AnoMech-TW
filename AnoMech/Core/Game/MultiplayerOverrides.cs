@@ -19,6 +19,7 @@ public static class MultiplayerOverrides
         "HelloWorld", "HelloWorldOrder", "HelloWorldType",
         "Dynamis", "ExtraDynamis",
         "TetherAssignment", "Monitor", "BeyondDefence", "PlayerSign",
+        "PlayerNumber",
     ];
 
     private const byte KindNull = 0;
