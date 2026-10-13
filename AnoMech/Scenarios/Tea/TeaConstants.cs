@@ -1,0 +1,48 @@
+namespace AnoMech.Scenarios.Tea;
+
+// Read off the TC client (Lumina) on 2026-10-13; BossMod/cactbot agree.
+public static class TeaConstants
+{
+    public const uint TerritoryId = 887;
+    public const byte Level = 80;
+    public const ushort ItemLevel = 475;
+    public const ushort Bgm = 1001;
+    public const float ArenaRadius = 20f;
+
+    public static class BNpcBaseId
+    {
+        public const uint CruiseChaser = 11342;
+    }
+
+    public static class BNpcNameId
+    {
+        public const uint CruiseChaser = 9218;
+    }
+
+    public static class ActionId
+    {
+        public const uint AlphaSword = 18484;
+        public const uint SuperBlasstyCharge = 19279;
+    }
+
+    public static class StatusId
+    {
+        public const ushort PhysicalVulnerabilityUp = 695;
+        public const ushort MagicVulnerabilityUp = 1138;
+        public const ushort ArmsLength = 1209;
+        public const ushort Surecast = 160;
+    }
+
+    public static class LockonId
+    {
+        public static readonly uint[] LimitCut = [79, 80, 81, 82, 83, 84, 85, 86];
+    }
+
+    // The limit cut actions carry no omen; these flash where they landed.
+    public static class OmenPath
+    {
+        public const string Circle = "vfx/omen/eff/general_1bf.avfx";
+        public const string Cone90 = "vfx/omen/eff/gl_fan090_1bf.avfx";
+        public const string Rect = "vfx/omen/eff/general02f.avfx";
+    }
+}
