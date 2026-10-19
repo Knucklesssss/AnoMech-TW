@@ -42,24 +42,32 @@ public sealed class TeaP15LimitCutScenario : IScenario
         world.Events.Add(7.3f, () => FireHawkBlaster(1));
         world.Events.Add(9.5f, () => FireHawkBlaster(2));
         world.Events.Add(11.7f, () => FireHawkBlaster(3));
-        world.Events.Add(12.0f, () => TeleportBehind(1));
+        world.Events.Add(11.3f, () => TeleportBehind(1));
+        world.Events.Add(11.6f, () => chaser?.SetVisible(true));
         world.Events.Add(12.5f, () => AlphaSword(1));
         world.Events.Add(13.9f, () => FireHawkBlaster(4));
         world.Events.Add(14.0f, () => SuperBlasstyCharge(2));
+        world.Events.Add(14.5f, () => chaser?.SetVisible(false));
         world.Events.Add(16.1f, () => FireHawkBlaster(5));
-        world.Events.Add(16.7f, () => TeleportBehind(3));
+        world.Events.Add(16.0f, () => TeleportBehind(3));
+        world.Events.Add(16.3f, () => chaser?.SetVisible(true));
         world.Events.Add(17.2f, () => AlphaSword(3));
         world.Events.Add(18.3f, () => FireHawkBlaster(6));
         world.Events.Add(18.7f, () => SuperBlasstyCharge(4));
+        world.Events.Add(19.2f, () => chaser?.SetVisible(false));
         world.Events.Add(20.6f, () => FireHawkBlaster(7));
-        world.Events.Add(21.4f, () => TeleportBehind(5));
+        world.Events.Add(20.7f, () => TeleportBehind(5));
+        world.Events.Add(21.0f, () => chaser?.SetVisible(true));
         world.Events.Add(21.9f, () => AlphaSword(5));
         world.Events.Add(22.8f, () => FireHawkBlaster(8));
         world.Events.Add(23.4f, () => SuperBlasstyCharge(6));
+        world.Events.Add(23.9f, () => chaser?.SetVisible(false));
         world.Events.Add(25.0f, () => FireHawkBlaster(9));
-        world.Events.Add(26.0f, () => TeleportBehind(7));
+        world.Events.Add(25.3f, () => TeleportBehind(7));
+        world.Events.Add(25.6f, () => chaser?.SetVisible(true));
         world.Events.Add(26.5f, () => AlphaSword(7));
         world.Events.Add(28.0f, () => SuperBlasstyCharge(8));
+        world.Events.Add(28.5f, () => chaser?.SetVisible(false));
     }
 
     private void SpawnCruiseChaser()
@@ -70,6 +78,7 @@ public sealed class TeaP15LimitCutScenario : IScenario
             Level: Level,
             Targetable: false,
             EnemyList: EnemyListMode.Always,
+            IsVisible: false,
             Placement: new Placement(Vector3.Zero, MathF.PI)));
     }
 
@@ -123,7 +132,7 @@ public sealed class TeaP15LimitCutScenario : IScenario
         if (chaser == null || Member(number) is not { } target || !target.IsAlive()) return;
         var spot = Rules.ChaserTeleport(Flat2(target.Position), target.Rotation);
         chaser.SetPosition(new Placement(Flat3(spot), target.Rotation));
-        chaser.PlayActionTimeline(TimelineId.ChaserShow);
+        chaser.PlayActionTimeline(TimelineId.ChaserWarpIn);
     }
 
     private void AlphaSword(int number)

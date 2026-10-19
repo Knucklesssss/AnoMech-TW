@@ -19,8 +19,10 @@ public static class TeaP15LimitCutRules
     // Inside the chaser's landing spot (OddRadius - ChaserBehindDistance) so the charge
     // runs inward, and past 12.75 so the next diagonal pair misses by the AI jitter.
     public const float EvenRadius = 13f;
-    // Not in any log; tune in game.
-    public const float ChaserBehindDistance = 3f;
+    // TEA log 2026-04-14 (pull 13, clear): the chaser warps in 1.2 s before each alpha sword,
+    // landing 2.0 y behind the target along the target's facing at that moment.
+    public const float ChaserBehindDistance = 2f;
+    public const float TeleportLead = 1.2f;
     public const float AlphaSwordHalfAngle = MathF.PI / 4f;
     public const float AlphaSwordLength = 30f;
     public const float BlasstyHalfWidth = 5f;

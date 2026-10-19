@@ -39,8 +39,8 @@ public static class TeaConstants
 
     public static class TimelineId
     {
-        // Pairs with the hide/mon_sp002 timeline Super Blassty Charge ends on.
-        public const ushort ChaserShow = 4562;
+        // warp/warp_end, sent as ActorControl 0x197 when the chaser warps in (TEA log 2026-04-14).
+        public const ushort ChaserWarpIn = 7747;
     }
 
     public static class LockonId

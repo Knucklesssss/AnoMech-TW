@@ -16,6 +16,7 @@ internal static class TeaP15LimitCutChecks
         CheckHandleSteps();
         CheckHawkGeometry();
         CheckForgottenArmsLength();
+        CheckChaserMatchesTheLog();
         foreach (var pattern in Enum.GetValues<HawkPattern>())
         {
             CheckHawkSafety(pattern);
@@ -54,6 +55,11 @@ internal static class TeaP15LimitCutChecks
         }
         Check(HawkCenters(HawkPattern.West, 4).SequenceEqual([Vector2.Zero]) && HawkCenters(HawkPattern.West, 9).SequenceEqual([Vector2.Zero]),
             "Shots 5 and 10 hit the middle.");
+    }
+
+    private static void CheckChaserMatchesTheLog()
+    {
+        Check(TeleportLead == 1.2f && ChaserBehindDistance == 2f, "The chaser lands 2 y behind its target 1.2 s before the hit, as in the April TEA log.");
     }
 
     private static void CheckForgottenArmsLength()
@@ -118,7 +124,7 @@ internal static class TeaP15LimitCutChecks
             var peel = PeelOffTime(n);
             var from = Destination(p, n, peel - 0.01f);
             Check(peel + Vector2.Distance(from, HandleSpot(p, n)) / RunSpeed <= BraceTime(n), $"{p} #{n} reaches the handle spot before bracing.");
-            Check(BraceTime(n) < HitTime(n) - 0.5f, $"#{n} braces before the chaser teleports.");
+            Check(BraceTime(n) < HitTime(n) - TeleportLead, $"#{n} braces before the chaser teleports.");
         }
     }
 
@@ -179,7 +185,7 @@ internal static class TeaP15LimitCutChecks
         for (var n = 1; n <= 8; n += 2)
         {
             var facing = HandleFacing(p, n);
-            var chaser = ChaserTeleport(Travelled(p, n, HitTime(n) - 0.5f), facing);
+            var chaser = ChaserTeleport(Travelled(p, n, HitTime(n) - TeleportLead), facing);
             var alpha = HitTime(n);
             for (var m = 1; m <= 8; m++)
                 if (m != n) Check(ClearOf(q => InsideAlphaSword(chaser, facing, q), Travelled(p, m, alpha)), $"{p} alpha sword on #{n} misses #{m} on the move.");
