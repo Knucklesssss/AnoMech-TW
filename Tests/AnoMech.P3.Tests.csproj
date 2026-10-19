@@ -88,6 +88,7 @@
     <Compile Include="../AnoMech/Scenarios/Tea/P15LimitCut/TeaP15LimitCutRules.cs" Link="Production/TeaP15LimitCutRules.cs" />
     <Compile Include="../AnoMech/Scenarios/Tea/P15LimitCut/TeaP15LimitCutState.cs" Link="Production/TeaP15LimitCutState.cs" />
     <Compile Include="../AnoMech/Scenarios/Tea/P15LimitCut/TeaP15LimitCutStateOverrides.cs" Link="Production/TeaP15LimitCutStateOverrides.cs" />
+    <Compile Include="../AnoMech/Scenarios/Tea/P2/TeaP2Rules.cs" Link="Production/TeaP2Rules.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../AnoMech/Core/Game/SimRandom.cs" Link="Production/SimRandom.cs" />

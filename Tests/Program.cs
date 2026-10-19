@@ -1,4 +1,5 @@
 if (args.Contains("--tea-only")) { TeaP15LimitCutChecks.Run(); return; }
+if (args.Contains("--tea2-only")) { TeaP2Checks.Run(); return; }
 MitigationChecks.Run();
 HitRangeChecks.Run();
 P2StandardChecks.Run();
@@ -10,6 +11,7 @@ OmegaAssignmentChecks.Run();
 PartyListOrderChecks.Run();
 CrossMonitorChecks.Run();
 TeaP15LimitCutChecks.Run();
+TeaP2Checks.Run();
 if (args.Contains("--combat-recast-only")) { CombatRecastChecks.Run(); return; }
 CombatRecastChecks.Run();
 CombatTimingChecks.Run();
