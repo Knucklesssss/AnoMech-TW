@@ -15,19 +15,18 @@ public static class TeaConstants
     public const ushort Bgm = 1001;
     public const float ArenaRadius = 20f;
 
-    // The user's TW group preset, read off their clear video's minimap (2026-10-19): A/C/D on the
-    // N/S/W floor lamps, B on the east edge with 3 and 4 beside it, 1 and 2 east of centre.
-    // Distances are scaled from B ~ 19 y, so they are good to about a yalm.
+    // The user's TW group preset, hand-placed in game and read back with the debug
+    // "Print waymarks" button (2026-10-19).
     public static IReadOnlyList<Waymark> TwWaymarks =>
     [
-        new(WaymarkSlot.A, new Vector3(0f, 0f, -16.8f)),
-        new(WaymarkSlot.B, new Vector3(19f, 0f, 0f)),
-        new(WaymarkSlot.C, new Vector3(0f, 0f, 16.8f)),
-        new(WaymarkSlot.D, new Vector3(-16.8f, 0f, 0f)),
-        new(WaymarkSlot.One, new Vector3(7.6f, 0f, 11.1f)),
-        new(WaymarkSlot.Two, new Vector3(7.6f, 0f, -0.7f)),
-        new(WaymarkSlot.Three, new Vector3(19f, 0f, 1.5f)),
-        new(WaymarkSlot.Four, new Vector3(19f, 0f, -1.5f)),
+        new(WaymarkSlot.A, new Vector3(0.00f, 0f, -13.78f)),
+        new(WaymarkSlot.B, new Vector3(17.92f, 0f, -0.01f)),
+        new(WaymarkSlot.C, new Vector3(0.02f, 0f, 13.73f)),
+        new(WaymarkSlot.D, new Vector3(-13.76f, 0f, 0.03f)),
+        new(WaymarkSlot.One, new Vector3(7.88f, 0f, 7.85f)),
+        new(WaymarkSlot.Two, new Vector3(6.68f, 0f, 0.00f)),
+        new(WaymarkSlot.Three, new Vector3(16.82f, 0f, 1.10f)),
+        new(WaymarkSlot.Four, new Vector3(16.86f, 0f, -1.22f)),
     ];
 
     public static class BNpcBaseId
