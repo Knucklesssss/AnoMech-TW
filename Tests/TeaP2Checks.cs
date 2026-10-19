@@ -13,6 +13,7 @@ internal static class TeaP2Checks
         CheckLightning();
         CheckDeadHolderWipes();
         CheckContacts();
+        CheckState();
         Console.WriteLine("TEA P2 checks passed.");
     }
 
@@ -88,6 +89,31 @@ internal static class TeaP2Checks
         Check(apart.Copies.Count == 0 && apart.Deaths.Count == 0, "Beyond the contact radius nothing happens.");
         var dead = ResolveContacts(Positions((0, Vector2.Zero)), Colors((0, NisiColor.Alpha), (1, NisiColor.Beta)));
         Check(dead.Copies.Count == 0 && dead.Deaths.Count == 0 && empty.All(c => c == null), "Dead players take no part.");
+    }
+
+    private static void CheckState()
+    {
+        var forced = new TeaP2State(new TeaP2StateOverrides
+        {
+            NisiOnDps = true, WaterHealer = PartyRole.ShieldHealer, LightningDps = PartyRole.PhysRangedDps, ChakramSpot = 5,
+        });
+        Check(forced.NisiOnDps && forced.WaterHealer == PartyRole.ShieldHealer && forced.LightningDps == PartyRole.PhysRangedDps && forced.ChakramSpot == 5,
+            "Overrides stick.");
+        PartyRole[] dps = [PartyRole.MeleeDpsA, PartyRole.MeleeDpsB, PartyRole.PhysRangedDps, PartyRole.CasterDps];
+        PartyRole[] supports = [PartyRole.MainTank, PartyRole.OffTank, PartyRole.RegenHealer, PartyRole.ShieldHealer];
+        Check(forced.InitialNisi.Keys.Order().SequenceEqual(dps) && forced.InitialNisi.Values.Distinct().Count() == 4, "Nisi on DPS gives the four DPS four colours.");
+        var onSupports = new TeaP2State(new TeaP2StateOverrides { NisiOnDps = false });
+        Check(onSupports.InitialNisi.Keys.Order().SequenceEqual(supports) && onSupports.InitialNisi.Values.Distinct().Count() == 4, "Nisi on supports gives tanks and healers four colours.");
+        for (var i = 0; i < 50; i++)
+        {
+            var random = new TeaP2State(new TeaP2StateOverrides());
+            Check(random.WaterHealer is PartyRole.RegenHealer or PartyRole.ShieldHealer, "Water goes to a healer.");
+            Check(dps.Contains(random.LightningDps), "Lightning goes to a DPS.");
+            Check(random.ChakramSpot is >= 0 and <= 7 && Enum.IsDefined(random.ChakramTarget), "The chakram has a spot and a target.");
+        }
+        var bad = new TeaP2State(new TeaP2StateOverrides { WaterHealer = PartyRole.MainTank, LightningDps = PartyRole.RegenHealer, ChakramSpot = 9 });
+        Check(bad.WaterHealer is PartyRole.RegenHealer or PartyRole.ShieldHealer && dps.Contains(bad.LightningDps) && bad.ChakramSpot is >= 0 and <= 7,
+            "Bad overrides are ignored.");
     }
 
     private static Vector2?[] Positions(params (int Role, Vector2 At)[] alive)
