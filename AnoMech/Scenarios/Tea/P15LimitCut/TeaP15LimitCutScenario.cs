@@ -38,7 +38,6 @@ public sealed class TeaP15LimitCutScenario : IScenario
         world.Events.Add(0.5f, SpawnBlastHelpers);
         world.Events.Add(3f, ShowLimitCutNumbers);
         world.Events.Add(5.1f, () => FireHawkBlaster(0));
-        world.Events.Add(5.4f, PlaceMacroWaymarks);
         world.Events.Add(7.3f, () => FireHawkBlaster(1));
         world.Events.Add(9.5f, () => FireHawkBlaster(2));
         world.Events.Add(11.7f, () => FireHawkBlaster(3));
@@ -100,14 +99,6 @@ public sealed class TeaP15LimitCutScenario : IScenario
     {
         for (var number = 1; number <= 8; number++)
             Member(number)?.AttachLockonVfx(LockonId.LimitCut[number - 1], persistent: false);
-    }
-
-    private void PlaceMacroWaymarks()
-    {
-        WaymarkSlot[] slots = [WaymarkSlot.One, WaymarkSlot.A, WaymarkSlot.B, WaymarkSlot.C, WaymarkSlot.D];
-        world.PlaceWaymarks(slots
-            .Select((slot, i) => new Waymark(slot, Flat3(Rules.StepCenter(state.Pattern, Rules.MacroWaymarkSteps[i]))))
-            .ToList());
     }
 
     private void FireHawkBlaster(int shot)

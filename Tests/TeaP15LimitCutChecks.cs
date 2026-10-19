@@ -16,6 +16,7 @@ internal static class TeaP15LimitCutChecks
         CheckHandleSteps();
         CheckHawkGeometry();
         CheckForgottenArmsLength();
+        CheckFirstGroupSideMatchesTheLogs();
         CheckChaserMatchesTheLog();
         foreach (var pattern in Enum.GetValues<HawkPattern>())
         {
@@ -53,13 +54,23 @@ internal static class TeaP15LimitCutChecks
             Check(a.X * b.Y - a.Y * b.X > 0, "Each step turns clockwise on a north-up map.");
             Check(Near(StepCenter(p, step + 4), -a), "Step k+4 is the diagonal partner of step k.");
         }
-        Check(HawkCenters(HawkPattern.West, 4).SequenceEqual([Vector2.Zero]) && HawkCenters(HawkPattern.West, 9).SequenceEqual([Vector2.Zero]),
+        Check(HawkCenters(HawkPattern.East, 4).SequenceEqual([Vector2.Zero]) && HawkCenters(HawkPattern.East, 9).SequenceEqual([Vector2.Zero]),
             "Shots 5 and 10 hit the middle.");
     }
 
     private static void CheckChaserMatchesTheLog()
     {
         Check(TeleportLead == 1.2f && ChaserBehindDistance == 2f, "The chaser lands 2 y behind its target 1.2 s before the hit, as in the April TEA log.");
+    }
+
+    // Every TEA pull in the user's April-May logs: the group takes the NW..E half of the first axis.
+    private static void CheckFirstGroupSideMatchesTheLogs()
+    {
+        Check(Near(StepCenter(HawkPattern.North, 0), new Vector2(0, -HawkOffset)), "N/S axis: the group starts north.");
+        Check(Near(StepCenter(HawkPattern.NorthEast, 0), OnRing(MathF.PI * 3f / 4f, HawkOffset)), "NE/SW axis: the group starts north-east.");
+        Check(Near(StepCenter(HawkPattern.East, 0), new Vector2(HawkOffset, 0)), "E/W axis: the group starts east, then south-east.");
+        Check(Near(StepCenter(HawkPattern.East, 1), OnRing(MathF.PI / 4f, HawkOffset)), "E/W axis: step 1 is south-east.");
+        Check(Near(StepCenter(HawkPattern.NorthWest, 0), OnRing(-MathF.PI * 3f / 4f, HawkOffset)), "NW/SE axis: the group starts north-west.");
     }
 
     private static void CheckForgottenArmsLength()
@@ -156,10 +167,10 @@ internal static class TeaP15LimitCutChecks
         foreach (var role in Enum.GetValues<PartyRole>())
         for (var number = 1; number <= 8; number++)
         {
-            var state = new TeaP15LimitCutState(new TeaP15LimitCutStateOverrides { PlayerNumber = number, Pattern = HawkPattern.West }, role);
+            var state = new TeaP15LimitCutState(new TeaP15LimitCutStateOverrides { PlayerNumber = number, Pattern = HawkPattern.East }, role);
             Check(state.Order.Distinct().Count() == 8, "Every role holds exactly one number.");
             Check(state.Order[number - 1] == role && state.NumberOf(role) == number, "The player's chosen number sticks.");
-            Check(state.Pattern == HawkPattern.West, "The chosen hawk pattern sticks.");
+            Check(state.Pattern == HawkPattern.East, "The chosen hawk pattern sticks.");
         }
 
         foreach (var bad in new int?[] { null, 0, 9, -3 })

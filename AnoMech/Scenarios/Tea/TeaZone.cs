@@ -17,9 +17,8 @@ public sealed class TeaZone : IZone
     public byte Level => TeaConstants.Level;
     public ushort ItemLevel => TeaConstants.ItemLevel;
 
-    // 1211 places its marks off the first blast, so the scenario lays them down at runtime.
     public IReadOnlyList<WaymarkLayout> WaymarkPresets { get; } =
-        [new WaymarkLayout("1211 巨集（開場後放置）", [])];
+        [new WaymarkLayout("台服固定標點", TeaConstants.TwWaymarks)];
 
     public void Run(SimWorld world) => world.EnforceArenaBoundary(TeaConstants.ArenaRadius);
 }

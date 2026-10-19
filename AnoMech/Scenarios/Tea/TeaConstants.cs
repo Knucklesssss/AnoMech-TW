@@ -1,3 +1,7 @@
+using System.Collections.Generic;
+using System.Numerics;
+using AnoMech.Core.Game;
+
 namespace AnoMech.Scenarios.Tea;
 
 // Read off the TC client (Lumina) on 2026-10-13; BossMod/cactbot agree.
@@ -10,6 +14,21 @@ public static class TeaConstants
     public const ushort ItemLevel = 475;
     public const ushort Bgm = 1001;
     public const float ArenaRadius = 20f;
+
+    // The user's TW group preset, read off their clear video's minimap (2026-10-19): A/C/D on the
+    // N/S/W floor lamps, B on the east edge with 3 and 4 beside it, 1 and 2 east of centre.
+    // Distances are scaled from B ~ 19 y, so they are good to about a yalm.
+    public static IReadOnlyList<Waymark> TwWaymarks =>
+    [
+        new(WaymarkSlot.A, new Vector3(0f, 0f, -16.8f)),
+        new(WaymarkSlot.B, new Vector3(19f, 0f, 0f)),
+        new(WaymarkSlot.C, new Vector3(0f, 0f, 16.8f)),
+        new(WaymarkSlot.D, new Vector3(-16.8f, 0f, 0f)),
+        new(WaymarkSlot.One, new Vector3(7.6f, 0f, 11.1f)),
+        new(WaymarkSlot.Two, new Vector3(7.6f, 0f, -0.7f)),
+        new(WaymarkSlot.Three, new Vector3(19f, 0f, 1.5f)),
+        new(WaymarkSlot.Four, new Vector3(19f, 0f, -1.5f)),
+    ];
 
     public static class BNpcBaseId
     {

@@ -7,7 +7,7 @@ public sealed class TeaP15LimitCutSettingsWindow
     private static readonly (string Label, HawkPattern? Pattern)[] Patterns =
     [
         ("隨機", null), ("北", HawkPattern.North), ("東北", HawkPattern.NorthEast),
-        ("西", HawkPattern.West), ("西北", HawkPattern.NorthWest),
+        ("東", HawkPattern.East), ("西北", HawkPattern.NorthWest),
     ];
 
     public TeaP15LimitCutStateOverrides Overrides { get; } = new();

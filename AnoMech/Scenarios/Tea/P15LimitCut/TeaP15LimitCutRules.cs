@@ -5,8 +5,9 @@ using System.Numerics;
 
 namespace AnoMech.Scenarios.Tea.P15LimitCut;
 
-// Named after the side the first 1211 group takes; same half as BossMod (W..NE inclusive).
-public enum HawkPattern { North, NorthEast, West, NorthWest }
+// Named after the side the first 1211 group takes. The user's TW group always takes the NW..E half
+// (every TEA pull in their April-May ACT logs); BossMod's W..NE differs on the E/W axis.
+public enum HawkPattern { North, NorthEast, East, NorthWest }
 
 // Geometry from BossMod TEA (P2Intermission/LimitCut), times from cactbot's timeline,
 // shifted so the limit cut icons land at t=3. The scenario timeline repeats these
@@ -38,7 +39,6 @@ public static class TeaP15LimitCutRules
 
     public static readonly float[] HawkTimes = [5.1f, 7.3f, 9.5f, 11.7f, 13.9f, 16.1f, 18.3f, 20.6f, 22.8f, 25.0f];
     public static readonly float[] HitTimes = [12.5f, 14.0f, 17.2f, 18.7f, 21.9f, 23.4f, 26.5f, 28.0f];
-    public static readonly int[] MacroWaymarkSteps = [0, 1, 3, 4, 5];
 
     // Step k is hit by shot k for the first four steps; the middle blast (shot 5) shifts the rest by one.
     private static readonly (float Time, int Step)[] GroupMoves =
@@ -54,7 +54,7 @@ public static class TeaP15LimitCutRules
     {
         HawkPattern.North => MathF.PI,
         HawkPattern.NorthEast => MathF.PI * 3f / 4f,
-        HawkPattern.West => -MathF.PI / 2f,
+        HawkPattern.East => MathF.PI / 2f,
         HawkPattern.NorthWest => -MathF.PI * 3f / 4f,
         _ => throw new ArgumentOutOfRangeException(nameof(pattern)),
     };
