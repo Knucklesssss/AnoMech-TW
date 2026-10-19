@@ -121,6 +121,8 @@ internal static class TeaP2LayoutChecks
                 $"{Describe(s)} {role} touches its partner after photon.");
         Check(Vector2.Distance(Travelled(s, PartyRole.OffTank, SpinCastStart + 1f), Travelled(s, PartyRole.MeleeDpsB, SpinCastStart + 1f)) <= ContactRadius,
             $"{Describe(s)} the off-tank and D2 touch during spin crusher.");
+        Check(Vector2.Distance(Travelled(s, PartyRole.OffTank, SpinCastStart - 1f), Travelled(s, PartyRole.MeleeDpsB, SpinCastStart - 1f)) > ContactRadius,
+            $"{Describe(s)} the off-tank and D2 wait for spin crusher before touching.");
     }
 
     private static void CheckNoStrayContact(TeaP2State s)
@@ -128,7 +130,7 @@ internal static class TeaP2LayoutChecks
         for (var t = NisiApplied; t <= SegmentEnd; t += Step)
             foreach (var a in Roles)
             foreach (var b in Roles.Where(b => b > a && b != PartnerOf(a)))
-                Check(Vector2.Distance(Travelled(s, a, t), Travelled(s, b, t)) > ContactRadius, $"{Describe(s)} {a} and {b} never touch (t={t:F2}).");
+                Check(Vector2.Distance(Travelled(s, a, t), Travelled(s, b, t)) > ContactRadius + 2 * AiJitter, $"{Describe(s)} {a} and {b} never touch, even with jitter (t={t:F2}).");
         foreach (var time in TeaP2Layout.MoveTimes.Where(m => m >= NisiApplied - 1f))
             foreach (var a in Roles)
             foreach (var b in Roles.Where(b => b > a && b != PartnerOf(a)))

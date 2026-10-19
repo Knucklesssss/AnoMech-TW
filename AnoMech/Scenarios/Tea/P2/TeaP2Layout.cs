@@ -17,10 +17,14 @@ public static class TeaP2Layout
     public const float FirstPass = 39.0f;
     public const float StackLeave = 41.0f;
     public const float StackDetourEnd = 42.1f;
+    public const float OffTankMeet = 44.5f;
     public const float OffTankRelease = 46.5f;
 
-    // Behind the chaser, which faces the south wall during spin crusher.
+    // Behind the chaser, which faces the south wall during spin crusher. The two wait apart until
+    // the spin crusher cast, as logged, so the copied nisi is not refreshed early.
     public static readonly Vector2 OffTankMeleeMeet = new(1f, 8.5f);
+    public static readonly Vector2 OffTankWait = new(3f, 9f);
+    public static readonly Vector2 MeleeBWait = new(-1f, 8f);
 
     // Grid-searched detours: the straight runs to the stack cross a non-partner within 1.5 y.
     public static readonly Vector2 MeleeDetourWhenRangedHasLightning = new(-4f, -4f);
@@ -49,8 +53,23 @@ public static class TeaP2Layout
         [(PartyRole.ShieldHealer, PartyRole.CasterDps)] = [new(-10, -11), new(-4, 10), new(0, 0), new(-14, 1), new(-11, -2), new(3, 10), new(-15, 4), new(2, -2)],
     };
 
+    // Grid-searched per stack layout: without these the runs out of the pass cross a
+    // non-partner inside the contact radius plus both doppels' jitter.
+    private static readonly Dictionary<(PartyRole Water, PartyRole Lightning), Dictionary<PartyRole, float>> DepartureDelays = new()
+    {
+        [(PartyRole.RegenHealer, PartyRole.PhysRangedDps)] = new() { [PartyRole.PhysRangedDps] = 0.8f },
+        [(PartyRole.ShieldHealer, PartyRole.MeleeDpsA)] = new() { [PartyRole.MeleeDpsA] = 0.8f },
+        [(PartyRole.ShieldHealer, PartyRole.MeleeDpsB)] = new() { [PartyRole.RegenHealer] = 0.8f, [PartyRole.MeleeDpsA] = 0.8f },
+        [(PartyRole.ShieldHealer, PartyRole.PhysRangedDps)] = new() { [PartyRole.RegenHealer] = 0.8f, [PartyRole.PhysRangedDps] = 0.8f },
+        [(PartyRole.ShieldHealer, PartyRole.CasterDps)] = new() { [PartyRole.RegenHealer] = 0.5f, [PartyRole.MeleeDpsA] = 1.0f, [PartyRole.CasterDps] = 1.0f },
+    };
+
     public static IReadOnlyList<float> MoveTimes { get; } =
-        [RingTime, BaitLeave, RingReturn, FirstPass, StackLeave, StackDetourEnd, OffTankRelease];
+        new[] { RingTime, BaitLeave, RingReturn, FirstPass, StackLeave, StackDetourEnd, OffTankMeet, OffTankRelease }
+            .Concat(DepartureDelays.Values.SelectMany(d => d.Values).Select(delay => StackLeave + delay))
+            .Distinct()
+            .Order()
+            .ToArray();
 
     public static Vector2 Ring(PartyRole role) => RingSpots[(int)role];
 
@@ -65,10 +84,13 @@ public static class TeaP2Layout
         if (t < FirstPass) return Ring(role);
         if (t < StackLeave)
             return role is PartyRole.OffTank or PartyRole.MeleeDpsB ? Ring(role) : (Ring(role) + Ring(PartnerOf(role))) / 2f;
-        if (t < OffTankRelease && role is PartyRole.OffTank or PartyRole.MeleeDpsB) return OffTankMeleeMeet;
-        if (t < StackDetourEnd && role == PartyRole.MeleeDpsA && state.LightningDps == PartyRole.PhysRangedDps)
+        if (role is PartyRole.OffTank or PartyRole.MeleeDpsB && t < OffTankRelease)
+            return t >= OffTankMeet ? OffTankMeleeMeet : role == PartyRole.OffTank ? OffTankWait : MeleeBWait;
+        var delay = DepartureDelays.TryGetValue((state.WaterHealer, state.LightningDps), out var delays) ? delays.GetValueOrDefault(role) : 0f;
+        if (t < StackLeave + delay) return (Ring(role) + Ring(PartnerOf(role))) / 2f;
+        if (t < StackDetourEnd + delay && role == PartyRole.MeleeDpsA && state.LightningDps == PartyRole.PhysRangedDps)
             return MeleeDetourWhenRangedHasLightning;
-        if (t < StackDetourEnd && role == PartyRole.ShieldHealer && state.WaterHealer == PartyRole.ShieldHealer)
+        if (t < StackDetourEnd + delay && role == PartyRole.ShieldHealer && state.WaterHealer == PartyRole.ShieldHealer)
             return ShieldHealerDetourWhenItHasWater;
         return Stack(state.WaterHealer, state.LightningDps, role);
     }
