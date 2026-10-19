@@ -37,6 +37,7 @@ public sealed unsafe partial class ZoneSession : IDisposable
         public int Exp { get; set; }
         public uint RestedExp { get; set; }
         public bool LevelSync { get; set; }
+        public byte SyncLevel { get; set; }
         public int Level { get; set; }
         public bool ItemLevelSync { get; set; }
         public Dictionary<int, int> Attributes { get; } = new();
@@ -177,6 +178,7 @@ public sealed unsafe partial class ZoneSession : IDisposable
         sessionSave.Exp = Plugin.PlayerState.GetClassJobExperience(Plugin.PlayerState.ClassJob.Value);
         sessionSave.RestedExp = Plugin.PlayerState.BaseRestedExperience;
         sessionSave.LevelSync = levelSync != 0;
+        sessionSave.SyncLevel = levelSync;
         sessionSave.Level = localPlayer.Level;
         sessionSave.ItemLevelSync = itemLevelSync != 0;
         sessionSave.Attributes.Clear();

@@ -24,7 +24,9 @@ public sealed unsafe partial class ZoneSession
     // (Item) Level Sync
     private void SetSync(ContentFinderCondition cfc, Character* player, uint territory, byte classJobId)
     {
-        var cfcLevelSync = cfc.ClassJobLevelSync;
+        // The scenario's level wins over the duty's: TEA syncs to 80, but local combat only
+        // runs at 90, so its scenarios ask for 90.
+        var cfcLevelSync = sessionSave.SyncLevel != 0 ? sessionSave.SyncLevel : cfc.ClassJobLevelSync;
 
         if (sessionSave.LevelSync)
         {
