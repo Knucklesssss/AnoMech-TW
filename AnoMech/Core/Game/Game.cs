@@ -89,7 +89,8 @@ public sealed class Game : IDisposable
             new AnoMech.Scenarios.Top.P6AlphaOmega.TopP6AlphaOmegaScenario(unlimitedOnly: true, extendedStart: "unlimited-second"),
             new AnoMech.Scenarios.Top.P6AlphaOmega.TopP6AlphaOmegaScenario(extendedStart: "cosmo-meteor"),
             // Appended: multiplayer addresses scenarios by index, so inserting earlier would remap them.
-            new AnoMech.Scenarios.Tea.P15LimitCut.TeaP15LimitCutScenario()
+            new AnoMech.Scenarios.Tea.P15LimitCut.TeaP15LimitCutScenario(),
+            new AnoMech.Scenarios.Tea.P2.TeaP2Scenario()
         };
 
         // Derive the zone tree from the flat registry (first-appearance order).
