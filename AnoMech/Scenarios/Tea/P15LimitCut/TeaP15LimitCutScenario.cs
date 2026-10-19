@@ -167,8 +167,13 @@ public sealed class TeaP15LimitCutScenario : IScenario
     private bool ResistsKnockback(SimCharacter member)
         => HasStatus(member, StatusId.ArmsLength) || HasStatus(member, StatusId.Surecast);
 
+    // TEA syncs to 80 and local combat only runs at 90, so the player's own buttons usually
+    // land on the real character's status list rather than in the combat rules.
     private bool HasStatus(SimCharacter member, ushort statusId)
-        => member.HasStatus(statusId) || (member is SimPlayer && world.Combat is { } combat && combat.HasJobStatus(statusId));
+        => member.HasStatus(statusId)
+           || (member is SimPlayer
+               && ((world.Combat is { } combat && combat.HasJobStatus(statusId))
+                   || Plugin.ObjectTable.LocalPlayer?.StatusList.Any(s => s.StatusId == statusId) == true));
 
     private SimCharacter? Member(int number) => party.Get(state.Order[number - 1]);
 
