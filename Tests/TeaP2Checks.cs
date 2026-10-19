@@ -14,6 +14,7 @@ internal static class TeaP2Checks
         CheckDeadHolderWipes();
         CheckContacts();
         CheckState();
+        TeaP2LayoutChecks.Run();
         Console.WriteLine("TEA P2 checks passed.");
     }
 
