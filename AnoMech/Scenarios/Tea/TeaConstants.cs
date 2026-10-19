@@ -4,7 +4,9 @@ namespace AnoMech.Scenarios.Tea;
 public static class TeaConstants
 {
     public const uint TerritoryId = 887;
-    public const byte Level = 80;
+    // The duty syncs to 80, but local combat (and with it the player's own arm's length)
+    // only runs at 90; mechanics do not depend on the level.
+    public const byte Level = 90;
     public const ushort ItemLevel = 475;
     public const ushort Bgm = 1001;
     public const float ArenaRadius = 20f;
@@ -33,6 +35,12 @@ public static class TeaConstants
         public const ushort MagicVulnerabilityUp = 1138;
         public const ushort ArmsLength = 1209;
         public const ushort Surecast = 160;
+    }
+
+    public static class TimelineId
+    {
+        // Pairs with the hide/mon_sp002 timeline Super Blassty Charge ends on.
+        public const ushort ChaserShow = 4562;
     }
 
     public static class LockonId
