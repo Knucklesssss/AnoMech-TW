@@ -210,6 +210,12 @@ internal sealed unsafe class DebugMenu
         }
 
         ImGui.Spacing();
+        ImGui.TextUnformatted("Waymarks");
+        ImGui.Separator();
+        if (ImGui.Button("Print waymarks (scenario-local)"))
+            PrintWaymarks();
+
+        ImGui.Spacing();
         ImGui.TextUnformatted("Cast on player");
         ImGui.Separator();
         ImGui.SetNextItemWidth(120);
@@ -429,6 +435,25 @@ internal sealed unsafe class DebugMenu
             }
         }
         Plugin.Log.Warning($"ModelState: target '{target.Name}' is not a tracked enemy");
+    }
+
+    // Reads the live field markers so a hand-placed layout can be copied into a zone preset.
+    private void PrintWaymarks()
+    {
+        var controller = FFXIVClientStructs.FFXIV.Client.Game.UI.MarkingController.Instance();
+        if (controller == null) return;
+        string[] names = ["A", "B", "C", "D", "1", "2", "3", "4"];
+        var origin = plugin.Game.World.ScenarioOrigin;
+        for (var i = 0; i < names.Length; i++)
+        {
+            ref var marker = ref controller->FieldMarkers[i];
+            if (!marker.Active) continue;
+            var x = marker.Position.X - origin.X;
+            var z = marker.Position.Z - origin.Z;
+            var line = $"{names[i]}: x={x:F2} z={z:F2} r={MathF.Sqrt(x * x + z * z):F2}";
+            Plugin.Log.Info($"[Waymarks] {line}");
+            Plugin.ChatGui.Print($"[AnoMech] {line}");
+        }
     }
 
     private void SetModeAttributeFlagsOnTarget(byte value)
