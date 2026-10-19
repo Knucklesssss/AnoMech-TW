@@ -23,16 +23,19 @@ public sealed class TeaP15LimitCutScenario : IScenario
     private SimParty party = null!;
     private TeaP15LimitCutState state = null!;
     private SimEnemy? chaser;
+    private readonly SimEnemy?[] blasters = new SimEnemy?[2];
 
     public void Run(SimWorld worldParam, int? selectedAi)
     {
         world = worldParam;
         party = worldParam.Party;
         chaser = null;
+        Array.Clear(blasters);
         state = new TeaP15LimitCutState(MultiplayerOverrides.Resolve(settingsWindow.Overrides), party.PlayerRole);
         ScenarioAiRunner.Run(AiStrats, selectedAi, state, world);
 
         world.Events.Add(0.5f, SpawnCruiseChaser);
+        world.Events.Add(0.5f, SpawnBlastHelpers);
         world.Events.Add(3f, ShowLimitCutNumbers);
         world.Events.Add(5.1f, () => FireHawkBlaster(0));
         world.Events.Add(5.4f, PlaceMacroWaymarks);
@@ -70,6 +73,19 @@ public sealed class TeaP15LimitCutScenario : IScenario
             Placement: new Placement(Vector3.Zero, MathF.PI)));
     }
 
+    private void SpawnBlastHelpers()
+    {
+        for (var i = 0; i < blasters.Length; i++)
+            blasters[i] = world.SpawnEnemy(new EnemySpawnConfig(
+                BNpcBaseId: BNpcBaseId.Helper,
+                NameId: BNpcNameId.CruiseChaser,
+                Level: Level,
+                Targetable: false,
+                EnemyList: EnemyListMode.Never,
+                IsVisible: false,
+                Placement: new Placement(Vector3.Zero, 0f)));
+    }
+
     // The icon asset expires on its own at the in-game time, so the sim does not track it.
     private void ShowLimitCutNumbers()
     {
@@ -87,8 +103,15 @@ public sealed class TeaP15LimitCutScenario : IScenario
 
     private void FireHawkBlaster(int shot)
     {
-        foreach (var center in Rules.HawkCenters(state.Pattern, shot))
-            world.SpawnOmen(OmenPath.Circle, new Placement(Flat3(center), 0f), new Vector3(Rules.HawkRadius, 1f, Rules.HawkRadius), 1f);
+        var centers = Rules.HawkCenters(state.Pattern, shot);
+        for (var i = 0; i < centers.Count; i++)
+        {
+            var at = Flat3(centers[i]);
+            blasters[i]?.SetPosition(new Placement(at, 0f));
+            blasters[i]?.Cast(ActionId.HawkBlasterIntermission, targetLocation: at, castSeconds: 0f);
+            // Gone by the time the stack reacts, so nobody is seen running into a live marker.
+            world.SpawnOmen(OmenPath.Circle, new Placement(at, 0f), new Vector3(Rules.HawkRadius, 1f, Rules.HawkRadius), Rules.ReactionDelay);
+        }
         foreach (var member in party.ActiveMembers().ToList())
             if (member.IsAlive() && Rules.IsHitByHawk(state.Pattern, shot, Flat2(member.Position)))
                 member.Die("被鷹式破壞砲擊中");

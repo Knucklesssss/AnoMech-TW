@@ -26,6 +26,7 @@ internal static class TeaP15LimitCutChecks
             CheckInsideArena(pattern);
             CheckMoves(pattern);
             CheckTravelledPositions(pattern);
+            CheckStackWaitsForTheBlast(pattern);
         }
         CheckState();
         CheckArmsLengthIsVisibleToScenario();
@@ -186,6 +187,16 @@ internal static class TeaP15LimitCutChecks
             var rotation = FaceToward(chaser, Travelled(p, n + 1, charge));
             for (var m = 1; m <= 8; m++)
                 if (m != n + 1) Check(ClearOf(q => InsideBlassty(chaser, rotation, q), Travelled(p, m, charge)), $"{p} charge on #{n + 1} misses #{m} on the move.");
+        }
+    }
+
+    private static void CheckStackWaitsForTheBlast(HawkPattern p)
+    {
+        for (var step = 0; step <= 6; step++)
+        {
+            var blast = HawkTimes[step < 4 ? step : step + 1];
+            Check(GroupSpot(p, blast + ReactionDelay - 0.05f) != StepCenter(p, step), $"{p} the stack waits for step {step}'s blast before moving in.");
+            Check(GroupSpot(p, blast + ReactionDelay) == StepCenter(p, step), $"{p} the stack moves into step {step} once it has seen the blast.");
         }
     }
 

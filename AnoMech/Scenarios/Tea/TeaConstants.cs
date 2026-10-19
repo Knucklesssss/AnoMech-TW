@@ -12,6 +12,7 @@ public static class TeaConstants
     public static class BNpcBaseId
     {
         public const uint CruiseChaser = 11342;
+        public const uint Helper = 9020;
     }
 
     public static class BNpcNameId
@@ -21,6 +22,7 @@ public static class TeaConstants
 
     public static class ActionId
     {
+        public const uint HawkBlasterIntermission = 18480;
         public const uint AlphaSword = 18484;
         public const uint SuperBlasstyCharge = 19279;
     }
@@ -38,7 +40,7 @@ public static class TeaConstants
         public static readonly uint[] LimitCut = [79, 80, 81, 82, 83, 84, 85, 86];
     }
 
-    // The limit cut actions carry no omen; these flash where they landed.
+    // The limit cut actions carry no omen; these flash where they landed, on top of the action's own effect.
     public static class OmenPath
     {
         public const string Circle = "vfx/omen/eff/general_1bf.avfx";

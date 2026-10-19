@@ -30,13 +30,17 @@ public static class TeaP15LimitCutRules
     public const float BraceLead = 1.5f;
     // Leaning toward the first blast lets the stack reach it before the second one lands beside the path.
     public const float OpeningLean = 3f;
+    // Players run in once they see the blast go off. Past 0.5 the opening run to step 0
+    // is still on its way when the second blast lands beside it.
+    public const float ReactionDelay = 0.5f;
 
     public static readonly float[] HawkTimes = [5.1f, 7.3f, 9.5f, 11.7f, 13.9f, 16.1f, 18.3f, 20.6f, 22.8f, 25.0f];
     public static readonly float[] HitTimes = [12.5f, 14.0f, 17.2f, 18.7f, 21.9f, 23.4f, 26.5f, 28.0f];
     public static readonly int[] MacroWaymarkSteps = [0, 1, 3, 4, 5];
 
+    // Step k is hit by shot k for the first four steps; the middle blast (shot 5) shifts the rest by one.
     private static readonly (float Time, int Step)[] GroupMoves =
-        [(0.5f, -1), (5.2f, 0), (7.4f, 1), (9.6f, 2), (11.8f, 3), (16.2f, 4), (18.4f, 5), (20.7f, 6)];
+        [(0.5f, -1), .. Enumerable.Range(0, 7).Select(step => (HawkTimes[step < 4 ? step : step + 1] + ReactionDelay, step))];
 
     public static IReadOnlyList<float> MoveTimes { get; } = GroupMoves.Select(m => m.Time)
         .Concat(Enumerable.Range(1, 8).Select(RejoinTime))
