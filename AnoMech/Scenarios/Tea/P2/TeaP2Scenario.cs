@@ -31,6 +31,7 @@ public sealed class TeaP2Scenario : IScenario
     private float chakramRotation;
     private readonly List<SimEnemy> helpers = [];
     private readonly List<Vector2> hawkCenters = [];
+    private readonly HashSet<(int, int)> resolvedContacts = [];
     private PartyRole waterHolder;
     private PartyRole lightningHolder;
     private Vector2 waterStackSpot;
@@ -46,6 +47,7 @@ public sealed class TeaP2Scenario : IScenario
         chakram = null;
         helpers.Clear();
         hawkCenters.Clear();
+        resolvedContacts.Clear();
         nextWater = null;
         nextLightning = null;
         state = new TeaP2State(MultiplayerOverrides.Resolve(settingsWindow.Overrides));
@@ -70,7 +72,7 @@ public sealed class TeaP2Scenario : IScenario
         world.Events.Add(23.57f, SpawnChakram);
         world.Events.Add(23.80f, ApplyCompressed);
         world.Events.Add(24.48f, () => chakram?.SetVisible(true));
-        world.Events.Add(25.2f, () => cruiseChaser?.MoveTo(new Vector3(0.2f, 0f, 12.0f), finalRotation: Rules.ChaserSpinRotation));
+        world.Events.Add(25.2f, () => cruiseChaser?.MoveTo(Flat3(Rules.ChaserSpinPosition), finalRotation: Rules.ChaserSpinRotation));
         world.Events.Add(25.90f, () => chakram?.Cast(ActionId.EyeOfTheChakram, castSeconds: 5.7f));
         world.Events.Add(26.8f, () => bruteJustice?.MoveTo(new Vector3(2.9f, 0f, -9.4f)));
         world.Events.Add(29.03f, () => cruiseChaser?.Cast(ActionId.OpticalSight, castSeconds: 1.7f));
@@ -103,10 +105,10 @@ public sealed class TeaP2Scenario : IScenario
 
     public void Tick(float delta, float elapsed)
     {
-        if (state == null || elapsed < Rules.NisiApplied) return;
+        if (state == null) return;
         var positions = Positions();
         var colors = Enumerable.Range(0, 8).Select(i => ColorOf(party.Get((PartyRole)i))).ToArray();
-        var outcome = Rules.ResolveContacts(positions, colors);
+        var outcome = Rules.ResolveContacts(positions, colors, resolvedContacts);
         foreach (var (receiver, color) in outcome.Copies)
             party.Get((PartyRole)receiver)?.AddStatus(NisiStatus(color), Rules.NisiSeconds);
         foreach (var victim in outcome.Deaths)

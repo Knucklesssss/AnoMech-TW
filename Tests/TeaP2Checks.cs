@@ -79,7 +79,6 @@ internal static class TeaP2Checks
 
     private static void CheckContacts()
     {
-        var empty = new NisiColor?[8];
         var copy = ResolveContacts(Positions((0, Vector2.Zero), (1, new Vector2(1.4f, 0))), Colors((0, NisiColor.Alpha)));
         Check(copy.Copies.SequenceEqual([(1, NisiColor.Alpha)]) && copy.Deaths.Count == 0, "Touching an empty player copies the colour.");
         var clash = ResolveContacts(Positions((0, Vector2.Zero), (1, new Vector2(1.4f, 0))), Colors((0, NisiColor.Alpha), (1, NisiColor.Beta)));
@@ -89,7 +88,14 @@ internal static class TeaP2Checks
         var apart = ResolveContacts(Positions((0, Vector2.Zero), (1, new Vector2(1.6f, 0))), Colors((0, NisiColor.Alpha)));
         Check(apart.Copies.Count == 0 && apart.Deaths.Count == 0, "Beyond the contact radius nothing happens.");
         var dead = ResolveContacts(Positions((0, Vector2.Zero)), Colors((0, NisiColor.Alpha), (1, NisiColor.Beta)));
-        Check(dead.Copies.Count == 0 && dead.Deaths.Count == 0 && empty.All(c => c == null), "Dead players take no part.");
+        Check(dead.Copies.Count == 0 && dead.Deaths.Count == 0, "Dead players take no part.");
+        var touching = new HashSet<(int, int)>();
+        var clashing = Positions((0, Vector2.Zero), (1, new Vector2(1.4f, 0)));
+        var colours = Colors((0, NisiColor.Alpha), (1, NisiColor.Beta));
+        Check(ResolveContacts(clashing, colours, touching).Deaths.Count == 2, "A new touch resolves once.");
+        Check(ResolveContacts(clashing, colours, touching).Deaths.Count == 0, "The same touch on the next frame does nothing (godmode keeps both alive).");
+        ResolveContacts(Positions((0, Vector2.Zero), (1, new Vector2(5, 0))), colours, touching);
+        Check(ResolveContacts(clashing, colours, touching).Deaths.Count == 2, "Touching again after parting resolves again.");
     }
 
     private static void CheckState()

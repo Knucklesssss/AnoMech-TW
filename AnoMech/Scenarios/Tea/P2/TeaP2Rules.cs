@@ -115,26 +115,35 @@ public static class TeaP2Rules
 
     public static bool HolderDeadWipes(IReadOnlyList<Vector2?> positions, int holder) => positions[holder] == null;
 
-    public static ContactOutcome ResolveContacts(IReadOnlyList<Vector2?> positions, IReadOnlyList<NisiColor?> colors)
+    // resolved holds the pairs whose touch already took effect; a pair held together (godmode keeps
+    // clashing colours alive) then resolves once per touch instead of every frame.
+    public static ContactOutcome ResolveContacts(IReadOnlyList<Vector2?> positions, IReadOnlyList<NisiColor?> colors, ISet<(int, int)>? resolved = null)
     {
         var copies = new List<(int, NisiColor)>();
         var deaths = new HashSet<int>();
         for (var a = 0; a < positions.Count; a++)
         for (var b = a + 1; b < positions.Count; b++)
         {
-            if (positions[a] is not { } pa || positions[b] is not { } pb) continue;
-            if (Vector2.Distance(pa, pb) > ContactRadius) continue;
+            if (positions[a] is not { } pa || positions[b] is not { } pb || Vector2.Distance(pa, pb) > ContactRadius)
+            {
+                resolved?.Remove((a, b));
+                continue;
+            }
+            if (resolved?.Contains((a, b)) == true) continue;
             switch (colors[a], colors[b])
             {
                 case ({ } ca, { } cb) when ca != cb:
                     deaths.Add(a);
                     deaths.Add(b);
+                    resolved?.Add((a, b));
                     break;
                 case ({ } ca, null):
                     copies.Add((b, ca));
+                    resolved?.Add((a, b));
                     break;
                 case (null, { } cb):
                     copies.Add((a, cb));
+                    resolved?.Add((a, b));
                     break;
             }
         }
