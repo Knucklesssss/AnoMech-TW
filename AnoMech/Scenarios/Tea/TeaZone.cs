@@ -9,6 +9,7 @@ public sealed class TeaZone : IZone
 {
     public static readonly TeaZone Instance = new();
     public static readonly Phase P15 = new(Instance, "P1.5", null, TeaConstants.Bgm);
+    public static readonly Phase P2 = new(Instance, "P2", null, TeaConstants.Bgm);
 
     private string? cachedName;
     public string Name => cachedName ??= DutyName.ForTerritory(TerritoryId) ?? "The Epic of Alexander (Ultimate)";
