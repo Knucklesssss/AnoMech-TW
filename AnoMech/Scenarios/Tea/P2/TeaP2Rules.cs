@@ -115,9 +115,10 @@ public static class TeaP2Rules
 
     public static bool HolderDeadWipes(IReadOnlyList<Vector2?> positions, int holder) => positions[holder] == null;
 
-    // resolved holds the pairs whose touch already took effect; a pair held together (godmode keeps
-    // clashing colours alive) then resolves once per touch instead of every frame.
-    public static ContactOutcome ResolveContacts(IReadOnlyList<Vector2?> positions, IReadOnlyList<NisiColor?> colors, ISet<(int, int)>? resolved = null)
+    // touching holds the pairs already in contact: a touch resolves only on the frame it starts. A pair
+    // held together (godmode keeps clashing colours alive) resolves once, and a holder whose nisi expires
+    // beside a same-colour holder is not re-copied (66 of 67 logged expiries, none regained).
+    public static ContactOutcome ResolveContacts(IReadOnlyList<Vector2?> positions, IReadOnlyList<NisiColor?> colors, ISet<(int, int)>? touching = null)
     {
         var copies = new List<(int, NisiColor)>();
         var deaths = new HashSet<int>();
@@ -126,24 +127,21 @@ public static class TeaP2Rules
         {
             if (positions[a] is not { } pa || positions[b] is not { } pb || Vector2.Distance(pa, pb) > ContactRadius)
             {
-                resolved?.Remove((a, b));
+                touching?.Remove((a, b));
                 continue;
             }
-            if (resolved?.Contains((a, b)) == true) continue;
+            if (touching?.Add((a, b)) == false) continue;
             switch (colors[a], colors[b])
             {
                 case ({ } ca, { } cb) when ca != cb:
                     deaths.Add(a);
                     deaths.Add(b);
-                    resolved?.Add((a, b));
                     break;
                 case ({ } ca, null):
                     copies.Add((b, ca));
-                    resolved?.Add((a, b));
                     break;
                 case (null, { } cb):
                     copies.Add((a, cb));
-                    resolved?.Add((a, b));
                     break;
             }
         }

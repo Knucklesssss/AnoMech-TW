@@ -96,6 +96,10 @@ internal static class TeaP2Checks
         Check(ResolveContacts(clashing, colours, touching).Deaths.Count == 0, "The same touch on the next frame does nothing (godmode keeps both alive).");
         ResolveContacts(Positions((0, Vector2.Zero), (1, new Vector2(5, 0))), colours, touching);
         Check(ResolveContacts(clashing, colours, touching).Deaths.Count == 2, "Touching again after parting resolves again.");
+        // 66 of 67 logged expiries had a same-colour holder already touching; none regained it.
+        var together = new HashSet<(int, int)>();
+        ResolveContacts(clashing, Colors((0, NisiColor.Delta), (1, NisiColor.Delta)), together);
+        Check(ResolveContacts(clashing, Colors((0, NisiColor.Delta)), together).Copies.Count == 0, "Nisi expiring while already touching a holder is not copied back.");
     }
 
     private static void CheckState()

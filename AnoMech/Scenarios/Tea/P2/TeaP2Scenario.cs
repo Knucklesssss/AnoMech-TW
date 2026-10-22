@@ -31,12 +31,13 @@ public sealed class TeaP2Scenario : IScenario
     private float chakramRotation;
     private readonly List<SimEnemy> helpers = [];
     private readonly List<Vector2> hawkCenters = [];
-    private readonly HashSet<(int, int)> resolvedContacts = [];
+    private readonly HashSet<(int, int)> touchingPairs = [];
     private PartyRole waterHolder;
     private PartyRole lightningHolder;
     private Vector2 waterStackSpot;
     private PartyRole? nextWater;
     private PartyRole? nextLightning;
+    private float nextTrace;
 
     public void Run(SimWorld worldParam, int? selectedAi)
     {
@@ -47,13 +48,15 @@ public sealed class TeaP2Scenario : IScenario
         chakram = null;
         helpers.Clear();
         hawkCenters.Clear();
-        resolvedContacts.Clear();
+        touchingPairs.Clear();
         nextWater = null;
         nextLightning = null;
         state = new TeaP2State(MultiplayerOverrides.Resolve(settingsWindow.Overrides));
         waterHolder = state.WaterHealer;
         lightningHolder = state.LightningDps;
         ScenarioAiRunner.Run(AiStrats, selectedAi, state, world);
+        nextTrace = 0f;
+        Plugin.Log.Info($"[TeaP2] start ai={selectedAi} water={state.WaterHealer} lightning={state.LightningDps} chakram={state.ChakramSpot}->{state.ChakramTarget} nisi={string.Join(",", state.InitialNisi.Select(kv => $"{kv.Key}:{kv.Value}"))}");
 
         world.Events.Add(0.5f, SpawnBosses);
         world.Events.Add(1.37f, () => bruteJustice?.SetVisible(true));
@@ -64,55 +67,89 @@ public sealed class TeaP2Scenario : IScenario
         world.Events.Add(4.77f, () => cruiseChaser?.SetTargetable(true));
         world.Events.Add(5.0f, () => bruteJustice?.MoveTo(new Vector3(-0.7f, 0f, 0.05f)));
         world.Events.Add(5.0f, () => cruiseChaser?.MoveTo(new Vector3(0.57f, 0f, 0.05f)));
-        ScheduleAutoAttacks();
+        world.Events.Add(9.73f, () => bruteJustice?.Cast(ActionId.BruteJusticeAuto, castSeconds: 0f, targetId: party.Get(PartyRole.MainTank)?.GameObjectId));
+        world.Events.Add(9.77f, () => cruiseChaser?.Cast(ActionId.CruiseChaserAuto, castSeconds: 0f, targetId: party.Get(PartyRole.OffTank)?.GameObjectId));
         world.Events.Add(9.86f, () => cruiseChaser?.Cast(ActionId.Whirlwind, castSeconds: 3.7f));
+        world.Events.Add(12.77f, () => bruteJustice?.Cast(ActionId.BruteJusticeAuto, castSeconds: 0f, targetId: party.Get(PartyRole.MainTank)?.GameObjectId));
         world.Events.Add(12.86f, () => bruteJustice?.Cast(ActionId.JudgmentNisi, castSeconds: 3.7f));
+        world.Events.Add(16.83f, () => cruiseChaser?.Cast(ActionId.CruiseChaserAuto, castSeconds: 0f, targetId: party.Get(PartyRole.OffTank)?.GameObjectId));
         world.Events.Add(17.64f, ApplyInitialNisi);
+        world.Events.Add(19.82f, () => bruteJustice?.Cast(ActionId.BruteJusticeAuto, castSeconds: 0f, targetId: party.Get(PartyRole.MainTank)?.GameObjectId));
+        world.Events.Add(19.87f, () => cruiseChaser?.Cast(ActionId.CruiseChaserAuto, castSeconds: 0f, targetId: party.Get(PartyRole.OffTank)?.GameObjectId));
         world.Events.Add(20.00f, () => bruteJustice?.Cast(ActionId.LinkUp, castSeconds: 2.7f));
+        world.Events.Add(22.90f, () => cruiseChaser?.Cast(ActionId.CruiseChaserAuto, castSeconds: 0f, targetId: party.Get(PartyRole.OffTank)?.GameObjectId));
         world.Events.Add(23.57f, SpawnChakram);
         world.Events.Add(23.80f, ApplyCompressed);
         world.Events.Add(24.48f, () => chakram?.SetVisible(true));
         world.Events.Add(25.2f, () => cruiseChaser?.MoveTo(Flat3(Rules.ChaserSpinPosition), finalRotation: Rules.ChaserSpinRotation));
         world.Events.Add(25.90f, () => chakram?.Cast(ActionId.EyeOfTheChakram, castSeconds: 5.7f));
+        world.Events.Add(25.90f, () => bruteJustice?.Cast(ActionId.BruteJusticeAuto, castSeconds: 0f, targetId: party.Get(PartyRole.MainTank)?.GameObjectId));
+        world.Events.Add(25.94f, () => cruiseChaser?.Cast(ActionId.CruiseChaserAuto, castSeconds: 0f, targetId: party.Get(PartyRole.OffTank)?.GameObjectId));
         world.Events.Add(26.8f, () => bruteJustice?.MoveTo(new Vector3(2.9f, 0f, -9.4f)));
+        world.Events.Add(28.94f, () => bruteJustice?.Cast(ActionId.BruteJusticeAuto, castSeconds: 0f, targetId: party.Get(PartyRole.MainTank)?.GameObjectId));
         world.Events.Add(29.03f, () => cruiseChaser?.Cast(ActionId.OpticalSight, castSeconds: 1.7f));
         world.Events.Add(30.67f, SpawnHawkBlasters);
         world.Events.Add(31.22f, CastHawkBlasters);
         world.Events.Add(31.60f, ResolveChakram);
+        world.Events.Add(31.98f, () => bruteJustice?.Cast(ActionId.BruteJusticeAuto, castSeconds: 0f, targetId: party.Get(PartyRole.MainTank)?.GameObjectId));
         world.Events.Add(32.51f, () => chakram?.SetVisible(false));
         world.Events.Add(33.74f, () => chakram?.Despawn());
         world.Events.Add(35.15f, () => cruiseChaser?.Cast(ActionId.Photon, castSeconds: 2.7f));
         world.Events.Add(35.92f, ResolveHawkBlasters);
         world.Events.Add(38.50f, PhotonHits);
         world.Events.Add(43.1f, () => bruteJustice?.MoveTo(new Vector3(-8.6f, 0f, -6.7f)));
+        world.Events.Add(45.25f, () => cruiseChaser?.Cast(ActionId.CruiseChaserAuto, castSeconds: 0f, targetId: party.Get(PartyRole.OffTank)?.GameObjectId));
         world.Events.Add(45.34f, () => cruiseChaser?.Cast(ActionId.SpinCrusher, castSeconds: 2.7f));
+        world.Events.Add(46.10f, () => bruteJustice?.Cast(ActionId.BruteJusticeAuto, castSeconds: 0f, targetId: party.Get(PartyRole.MainTank)?.GameObjectId));
         world.Events.Add(48.04f, ResolveSpinCrusher);
+        world.Events.Add(49.14f, () => bruteJustice?.Cast(ActionId.BruteJusticeAuto, castSeconds: 0f, targetId: party.Get(PartyRole.MainTank)?.GameObjectId));
+        world.Events.Add(51.33f, () => cruiseChaser?.Cast(ActionId.CruiseChaserAuto, castSeconds: 0f, targetId: party.Get(PartyRole.OffTank)?.GameObjectId));
+        world.Events.Add(52.18f, () => bruteJustice?.Cast(ActionId.BruteJusticeAuto, castSeconds: 0f, targetId: party.Get(PartyRole.MainTank)?.GameObjectId));
         world.Events.Add(52.76f, ClearCompressed);
         world.Events.Add(52.85f, ResolveStacks);
         world.Events.Add(53.42f, SpawnTornado);
         world.Events.Add(53.49f, ApplyResistanceDown);
         world.Events.Add(53.52f, PassCompressed);
-    }
-
-    // Logged autos land every 3.04 s on each boss's tank; listing ~30 identical lines would bury the timeline.
-    private void ScheduleAutoAttacks()
-    {
-        for (var t = 9.73f; t < Rules.SegmentEnd; t += 3.04f)
-            world.Events.Add(t, () => bruteJustice?.Cast(ActionId.BruteJusticeAuto, castSeconds: 0f, targetId: party.Get(PartyRole.MainTank)?.GameObjectId));
-        for (var t = 9.77f; t < Rules.SegmentEnd; t += 3.04f)
-            world.Events.Add(t, () => cruiseChaser?.Cast(ActionId.CruiseChaserAuto, castSeconds: 0f, targetId: party.Get(PartyRole.OffTank)?.GameObjectId));
+        world.Events.Add(54.36f, () => cruiseChaser?.Cast(ActionId.CruiseChaserAuto, castSeconds: 0f, targetId: party.Get(PartyRole.OffTank)?.GameObjectId));
+        world.Events.Add(55.21f, () => bruteJustice?.Cast(ActionId.BruteJusticeAuto, castSeconds: 0f, targetId: party.Get(PartyRole.MainTank)?.GameObjectId));
     }
 
     public void Tick(float delta, float elapsed)
     {
         if (state == null) return;
+        if (elapsed >= nextTrace)
+        {
+            nextTrace = elapsed + 1f;
+            Trace(elapsed);
+        }
         var positions = Positions();
         var colors = Enumerable.Range(0, 8).Select(i => ColorOf(party.Get((PartyRole)i))).ToArray();
-        var outcome = Rules.ResolveContacts(positions, colors, resolvedContacts);
+        var outcome = Rules.ResolveContacts(positions, colors, touchingPairs);
         foreach (var (receiver, color) in outcome.Copies)
+        {
+            Plugin.Log.Info($"[TeaP2] t={elapsed:F2} copy {color} -> {(PartyRole)receiver}");
             party.Get((PartyRole)receiver)?.AddStatus(NisiStatus(color), Rules.NisiSeconds);
+        }
         foreach (var victim in outcome.Deaths)
+        {
+            Plugin.Log.Info($"[TeaP2] t={elapsed:F2} clash death {(PartyRole)victim}");
             party.Get((PartyRole)victim)?.Die("與不同顏色的判決接觸");
+        }
+    }
+
+    // Temporary diagnostic for the in-game check: one line per second in dalamud.log.
+    private void Trace(float elapsed)
+    {
+        var members = Enumerable.Range(0, 8).Select(i =>
+        {
+            var m = party.Get((PartyRole)i);
+            if (m == null) return $"{(PartyRole)i}:none";
+            var p = Flat2(m.Position);
+            var flags = $"{ColorOf(m)?.ToString()[0]}{(m.HasStatus(StatusId.CompressedWater) ? "W" : "")}{(m.HasStatus(StatusId.CompressedLightning) ? "L" : "")}{(m.IsAlive() ? "" : "X")}";
+            return $"{(PartyRole)i}({p.X:F1},{p.Y:F1}){flags}";
+        });
+        string Boss(string name, SimEnemy? e) => e == null ? $"{name}:none" : $"{name}({e.Position.X:F1},{e.Position.Z:F1}) cast={e.IsCasting} tgt={e.Targetable}";
+        Plugin.Log.Info($"[TeaP2] t={elapsed:F1} {string.Join(" ", members)} | {Boss("BJ", bruteJustice)} {Boss("CC", cruiseChaser)} {Boss("chakram", chakram)} helpers={helpers.Count}");
     }
 
     private void SpawnBosses()
@@ -258,7 +295,10 @@ public sealed class TeaP2Scenario : IScenario
     {
         foreach (var member in party.ActiveMembers().ToList())
             if (member.IsAlive() && inside(Flat2(member.Position)))
+            {
+                Plugin.Log.Info($"[TeaP2] {cause}: {(member as ISimPartyMember)?.Role} at {Flat2(member.Position)}");
                 member.Die(cause);
+            }
     }
 
     private Vector2?[] Positions()
