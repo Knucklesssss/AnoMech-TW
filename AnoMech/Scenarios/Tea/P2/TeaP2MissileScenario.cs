@@ -79,8 +79,6 @@ public sealed class TeaP2MissileScenario : IScenario
         waterHolder = state.WaterDps;
         lightningHolder = state.LightningHealer;
         ScenarioAiRunner.Run(AiStrats, selectedAi, state, world);
-        foreach (var role in Enum.GetValues<PartyRole>())
-            party.Get(role)?.SetPosition(new Placement(Flat3(Layout.Start(role)), MathF.PI));
 
         world.Events.Add(0f, Opening);
         world.Events.Add(0.21f, () => AutoAttack(bruteJustice, ActionId.BruteJusticeAuto, PartyRole.MainTank));
@@ -156,6 +154,9 @@ public sealed class TeaP2MissileScenario : IScenario
 
     private void Opening()
     {
+        // Here rather than in Run: entering the zone teleports the player to the spawn point after Run.
+        foreach (var role in Enum.GetValues<PartyRole>())
+            party.Get(role)?.SetPosition(new Placement(Flat3(Layout.Start(role)), MathF.PI));
         bruteJustice = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.BruteJustice, NameId: BNpcNameId.BruteJustice, Level: Level, Targetable: true,
             EnemyList: EnemyListMode.Always, Placement: new Placement(Flat3(Rules.BjStart), 0f)));
