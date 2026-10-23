@@ -61,6 +61,10 @@ public static class TeaP2MissileRules
     public const float FlareHalfAngle = MathF.PI / 4f;
     public const float FlareLength = 100f;
 
+    // Logged main tank to Brute Justice centre (MT (11,−6), BJ (8.23,−7.33)); the engine default of both
+    // hitbox radii (~5.9 y) leaves D1 closer and the flarethrower on the wrong player.
+    public const float BjFollowDistance = 3.0f;
+
     public static readonly Vector2 BjStart = new(-10.14f, -6.17f);
     public static readonly Vector2 BjEast = new(8.23f, -7.33f);
     public static readonly Vector2 ChaserStart = new(0.21f, 11.99f);

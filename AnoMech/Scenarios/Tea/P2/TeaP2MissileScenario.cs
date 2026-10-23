@@ -178,7 +178,7 @@ public sealed class TeaP2MissileScenario : IScenario
         party.Get(state.WaterResistHealer)?.AddStatus(StatusId.WaterResistanceDown, Rules.ResistRemaining);
         party.Get(state.LightningResistDps)?.AddStatus(StatusId.LightningResistanceDown, Rules.ResistRemaining);
 
-        bruteJustice?.SetTarget(party.Get(PartyRole.MainTank));
+        bruteJustice?.SetTarget(party.Get(PartyRole.MainTank), stopDistance: Rules.BjFollowDistance);
         cruiseChaser?.SetTarget(party.Get(PartyRole.OffTank));
     }
 

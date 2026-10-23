@@ -54,6 +54,7 @@ internal static class TeaP2MissileLayoutChecks
             CheckNoStrayContact(s);
             CheckStacks(s);
             CheckFlare(s);
+            CheckFlareFollowing(s);
             CheckMoves(s);
         }
         Console.WriteLine("TEA P2 missile layout checks passed.");
@@ -203,6 +204,40 @@ internal static class TeaP2MissileLayoutChecks
             Check(InsideFlare(BjEast, aim, tornado), $"{Describe(s)} the flarethrower reaches the second tornado.");
             foreach (var r in Roles.Where(r => r != MT))
                 Check(Jittered(At(s, r, FlareResolve)).All(p => !InsideFlare(BjEast, aim, p)), $"{Describe(s)} {r} is out of the flarethrower.");
+        }
+    }
+
+    // The scenario lets Brute Justice follow the main tank; this replays the engine's follow (6 y/s, stop at
+    // BjFollowDistance, 0.5 s pause on arrival, rooted while casting or swinging) to see where it ends up.
+    private static void CheckFlareFollowing(TeaP2MissileState s)
+    {
+        (float From, float To)[] rooted =
+        [
+            (2.18f, 5.48f), (25.37f, 29.67f), (32.52f, 36.72f),
+            (0.21f, 0.81f), (6.29f, 6.89f), (9.32f, 9.92f), (12.36f, 12.96f), (15.40f, 16f), (18.44f, 19.04f), (21.49f, 22.09f), (24.52f, 25.12f), (31.58f, 32.18f),
+        ];
+        const float frame = 1f / 60f;
+        var bj = BjStart;
+        var pause = 0f;
+        var moving = false;
+        for (var t = 0f; t < FlareResolve; t += frame)
+        {
+            if (rooted.Any(r => t >= r.From && t < r.To)) continue;
+            if (pause > 0f) { pause -= frame; continue; }
+            var mt = At(s, MT, t);
+            if (Vector2.Distance(bj, mt) <= BjFollowDistance) { if (moving) pause = 0.5f; moving = false; }
+            else { bj = Advance(bj, mt, frame); moving = true; }
+        }
+        var positions = Roles.Select(r => (Vector2?)At(s, r, FlareResolve)).ToArray();
+        var order = Roles.OrderBy(r => Vector2.Distance(positions[(int)r]!.Value, bj)).ToArray();
+        Check(order[0] == MT, $"{Describe(s)} the main tank is closest to the following Brute Justice at ({bj.X:F1},{bj.Y:F1}).");
+        Check(Vector2.Distance(positions[(int)order[1]]!.Value, bj) - Vector2.Distance(positions[(int)MT]!.Value, bj) >= 1f, $"{Describe(s)} the main tank is clearly closest to the following Brute Justice.");
+        var tornado = Layout.Stack(s.WaterDps, s.LightningHealer, s.WaterDps);
+        foreach (var aim in Jittered(positions[(int)MT]!.Value))
+        {
+            Check(InsideFlare(bj, aim, tornado), $"{Describe(s)} the flarethrower from the following Brute Justice reaches the second tornado.");
+            foreach (var r in Roles.Where(r => r != MT))
+                Check(Jittered(positions[(int)r]!.Value).All(p => !InsideFlare(bj, aim, p)), $"{Describe(s)} {r} is out of the flarethrower from the following Brute Justice.");
         }
     }
 

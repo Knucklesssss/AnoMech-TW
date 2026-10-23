@@ -23,6 +23,7 @@ internal class Movement(SimCharacter parent)
     private bool animActive;
 
     private SimCharacter? followTarget;
+    private float? followStopDistance;
     private float followCooldown;
 
     private SimTether? interceptTether;
@@ -33,7 +34,8 @@ internal class Movement(SimCharacter parent)
     public virtual void MoveTo(Vector3 t, float sp = 6f, float? finalRot = null, ushort tl = RunTimelineId, bool baseOverride = true)
         => InternalMoveTo(t, sp, finalRot, tl, baseOverride);
 
-    public void Follow(SimCharacter? target, float speed = 6f)
+    // stopDistance null keeps the default: stop when the two hitboxes touch.
+    public void Follow(SimCharacter? target, float speed = 6f, float? stopDistance = null)
     {
         if (parent.NetworkDriven) return;
         if (!target.IsAlive())
@@ -43,6 +45,7 @@ internal class Movement(SimCharacter parent)
             return;
         }
         followTarget = target;
+        followStopDistance = stopDistance;
         followCooldown = 0f;
         interceptTether = null;
         this.speed = MathF.Max(0f, speed);
@@ -211,7 +214,7 @@ internal class Movement(SimCharacter parent)
             return;
         }
 
-        var stopDist = parent.HitboxRadius + followTarget.HitboxRadius;
+        var stopDist = followStopDistance ?? parent.HitboxRadius + followTarget.HitboxRadius;
         if (parent.Placement().DistanceSq(followTarget) <= stopDist * stopDist)
         {
             // Start the cooldown only on the frame we actually arrive (were moving).
