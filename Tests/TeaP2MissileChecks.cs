@@ -11,6 +11,7 @@ internal static class TeaP2MissileChecks
         CheckEnumeration();
         CheckIce();
         CheckMines();
+        CheckPuddles();
         CheckFlare();
         CheckPartners();
         CheckNextLightning();
@@ -62,6 +63,17 @@ internal static class TeaP2MissileChecks
         var tanks = Tanks(0);
         var blast = Positions((0, new Vector2(1, 0)), (4, new Vector2(7.9f, 0)), (5, new Vector2(8.1f, 0)));
         Check(MineVictims(blast, mine, tanks).SequenceEqual([4]), "A mine kills non-tanks within 8 y and spares tanks.");
+    }
+
+    private static void CheckPuddles()
+    {
+        Vector2[] puddles = [Vector2.Zero];
+        var inside = new HashSet<int>();
+        var standing = Positions((0, new Vector2(1, 0)), (1, new Vector2(9, 0)));
+        Check(EnteringPuddles(standing, puddles, inside).SequenceEqual([0]), "Stepping into a puddle counts once.");
+        Check(EnteringPuddles(standing, puddles, inside).Count == 0, "Standing in it on the next frame does not (godmode keeps them alive).");
+        EnteringPuddles(Positions((0, new Vector2(6, 0))), puddles, inside);
+        Check(EnteringPuddles(standing, puddles, inside).SequenceEqual([0]), "Stepping back in counts again.");
     }
 
     private static void CheckFlare()

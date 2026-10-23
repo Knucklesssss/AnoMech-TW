@@ -39,6 +39,7 @@ public sealed class TeaP2MissileScenario : IScenario
     private readonly List<Vector2> mines = [];
     private readonly List<SimEventObject> puddles = [];
     private readonly HashSet<(int, int)> touchingPairs = [];
+    private readonly HashSet<int> inPuddles = [];
     // Windows are switched by the event timeline: Tick's elapsed ignores EventTimeScale, events do not.
     private bool puddlesActive;
     private bool minesActive;
@@ -66,6 +67,7 @@ public sealed class TeaP2MissileScenario : IScenario
         mines.Clear();
         puddles.Clear();
         touchingPairs.Clear();
+        inPuddles.Clear();
         puddlesActive = false;
         minesActive = false;
         frozen = false;
@@ -139,7 +141,8 @@ public sealed class TeaP2MissileScenario : IScenario
             party.Get((PartyRole)victim)?.Die("與不同顏色的判決接觸");
 
         if (puddlesActive)
-            KillWhere(p => earthSpots.Any(e => Vector2.Distance(p, e) <= Rules.EarthRadius), "踩到大地導彈的地板");
+            foreach (var victim in Rules.EnteringPuddles(positions, earthSpots, inPuddles))
+                party.Get((PartyRole)victim)?.Die("踩到大地導彈的地板");
         if (minesActive)
             foreach (var mine in mines.ToList())
             {

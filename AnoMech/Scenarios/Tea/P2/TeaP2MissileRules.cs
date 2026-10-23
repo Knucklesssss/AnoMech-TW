@@ -100,6 +100,17 @@ public static class TeaP2MissileRules
     public static bool FreezesTornado(Vector2? iceTarget, Vector2 tornado)
         => iceTarget is { } at && Vector2.Distance(at, tornado) <= IceRadius + TornadoRadius;
 
+    // inside holds who already stood in a puddle: a player is hit on the frame they step in, not every
+    // frame they stay (godmode keeps them alive and would otherwise report a death per frame).
+    public static IReadOnlyList<int> EnteringPuddles(IReadOnlyList<Vector2?> positions, IReadOnlyList<Vector2> puddles, ISet<int> inside)
+    {
+        var now = Alive(positions).Where(i => puddles.Any(p => Vector2.Distance(positions[i]!.Value, p) <= EarthRadius)).ToHashSet();
+        var entering = now.Where(i => !inside.Contains(i)).Order().ToArray();
+        inside.Clear();
+        inside.UnionWith(now);
+        return entering;
+    }
+
     public static int MineTrigger(IReadOnlyList<Vector2?> positions, Vector2 mine)
         => Within(positions, mine, MineTriggerRadius).OrderBy(i => Vector2.Distance(positions[i]!.Value, mine)).DefaultIfEmpty(-1).First();
 
