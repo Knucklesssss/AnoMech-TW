@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Helpers;
@@ -31,6 +32,9 @@ public sealed class TeaP2MissileState
     public bool Swapped => TeaP2MissileRules.EnumerationSwaps(Enumeration.First, Enumeration.Second);
     public PartyRole IceTank { get; }
     public IReadOnlyDictionary<PartyRole, NisiColor> Judgments { get; }
+
+    // Where the minefield actually landed; the scenario fills it in when the baits are placed.
+    public (Vector2 A, Vector2 B)? Mines { get; set; }
 
     // Draw order is fixed so every machine in a multiplayer run rolls the same layout.
     public TeaP2MissileState(TeaP2MissileStateOverrides overrides)

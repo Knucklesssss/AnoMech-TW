@@ -136,8 +136,12 @@ public static class TeaP2MissileLayout
         if (t < MineLeave) return role == s.IceTank ? IceSpot(role) : OtherTankSpot(s.IceTank);
         if (role == PartyRole.MainTank)
             return t < MeleePassEnd ? MeleePassSpot : Stack(s.WaterDps, s.LightningHealer, role);
-        return t < OffTankReturn ? MineSpot : OffTankPassSpot;
+        return t < OffTankReturn ? SoakSpot(s) : OffTankPassSpot;
     }
+
+    // Between the two mines as actually baited; reaches both while they are under ~9 y apart, which the
+    // sep改 baits always are.
+    private static Vector2 SoakSpot(TeaP2MissileState s) => s.Mines is { } m ? (m.A + m.B) / 2f : MineSpot;
 
     private static Vector2 Grouped(TeaP2MissileState s, PartyRole role, float t)
     {

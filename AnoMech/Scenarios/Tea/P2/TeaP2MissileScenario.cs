@@ -90,7 +90,7 @@ public sealed class TeaP2MissileScenario : IScenario
         world.Events.Add(6.29f, () => AutoAttack(bruteJustice, ActionId.BruteJusticeAuto, PartyRole.MainTank));
         world.Events.Add(6.29f, () => PlaceBaits(earthHelpers, earthSpots));
         world.Events.Add(6.33f, () => CastBaits(earthHelpers, earthSpots, ActionId.EarthMissile));
-        world.Events.Add(7.82f, () => PlaceBaits(minefieldHelpers, mines));
+        world.Events.Add(7.82f, PlaceMinefield);
         world.Events.Add(8.26f, MarkTargets);
         world.Events.Add(8.34f, () => CastBaits(minefieldHelpers, mines, ActionId.HiddenMinefield));
         world.Events.Add(8.48f, () => AutoAttack(cruiseChaser, ActionId.CruiseChaserAuto, PartyRole.OffTank));
@@ -201,6 +201,12 @@ public sealed class TeaP2MissileScenario : IScenario
             spots.Add(at);
             if (Helper(at) is { } helper) helpers.Add(helper);
         }
+    }
+
+    private void PlaceMinefield()
+    {
+        PlaceBaits(minefieldHelpers, mines);
+        if (mines.Count == 2) state.Mines = (mines[0], mines[1]);
     }
 
     private static void CastBaits(List<SimEnemy> helpers, List<Vector2> spots, uint actionId)

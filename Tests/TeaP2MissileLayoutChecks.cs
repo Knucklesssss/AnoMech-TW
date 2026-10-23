@@ -35,6 +35,7 @@ internal static class TeaP2MissileLayoutChecks
     public static void Run()
     {
         CheckSpecFidelity();
+        CheckMinesFollowBaits();
         foreach (var holdersAreDps in new[] { false, true })
         for (var pair = 0; pair < 6; pair++)
         foreach (var ice in new[] { MT, OT })
@@ -85,6 +86,18 @@ internal static class TeaP2MissileLayoutChecks
         Near(Layout.IceSpot(OT), new(-15, 9), "OT ice spot");
         Near(Layout.OtherTankSpot(MT), new(-4, 10), "OT while MT has ice");
         Near(Layout.OtherTankSpot(OT), new(-8, -12), "MT while OT has ice");
+    }
+
+    // Players bait the mines where they stand; the off-tank has to soak them there, not at the table spot.
+    private static void CheckMinesFollowBaits()
+    {
+        var s = new TeaP2MissileState(new TeaP2MissileStateOverrides { IceTank = OT })
+        {
+            Mines = (new Vector2(9, 14), new Vector2(3, 19.5f)),
+        };
+        var soak = Layout.Destination(s, OT, Layout.MineLeave);
+        Check(Vector2.Distance(soak, s.Mines.Value.A) <= MineTriggerRadius - Margin && Vector2.Distance(soak, s.Mines.Value.B) <= MineTriggerRadius - Margin,
+            "The off-tank soaks the mines where they were baited.");
     }
 
     private static void CheckBaits(TeaP2MissileState s)
