@@ -18,8 +18,6 @@ public sealed class TeaP2Scenario : IScenario
     public IReadOnlyList<IScenarioAi> AiStrats => [new TeaP2SepAi()];
     public void DrawSettings() => settingsWindow.Draw();
 
-    private static readonly NisiColor[] Colors = Enum.GetValues<NisiColor>();
-
     private readonly TeaP2SettingsWindow settingsWindow = new();
 
     private SimWorld world = null!;
@@ -115,10 +113,10 @@ public sealed class TeaP2Scenario : IScenario
     {
         if (state == null) return;
         var positions = Positions();
-        var colors = Enumerable.Range(0, 8).Select(i => ColorOf(party.Get((PartyRole)i))).ToArray();
+        var colors = Enumerable.Range(0, 8).Select(i => TeaP2Statuses.DecreeOf(party.Get((PartyRole)i))).ToArray();
         var outcome = Rules.ResolveContacts(positions, colors, touchingPairs);
         foreach (var (receiver, color) in outcome.Copies)
-            party.Get((PartyRole)receiver)?.AddStatus(NisiStatus(color), Rules.NisiSeconds);
+            party.Get((PartyRole)receiver)?.AddStatus(TeaP2Statuses.Decree(color), Rules.NisiSeconds);
         foreach (var victim in outcome.Deaths)
             party.Get((PartyRole)victim)?.Die("與不同顏色的判決接觸");
     }
@@ -136,7 +134,7 @@ public sealed class TeaP2Scenario : IScenario
     private void ApplyInitialNisi()
     {
         foreach (var (role, color) in state.InitialNisi)
-            party.Get(role)?.AddStatus(NisiStatus(color), Rules.NisiSeconds);
+            party.Get(role)?.AddStatus(TeaP2Statuses.Decree(color), Rules.NisiSeconds);
     }
 
     private void ApplyCompressed()
@@ -275,17 +273,6 @@ public sealed class TeaP2Scenario : IScenario
 
     private bool[] Resist(ushort statusId)
         => Enumerable.Range(0, 8).Select(i => party.Get((PartyRole)i)?.HasStatus(statusId) == true).ToArray();
-
-    private static NisiColor? ColorOf(SimCharacter? member)
-        => member == null ? null : Colors.Cast<NisiColor?>().FirstOrDefault(c => member.HasStatus(NisiStatus(c!.Value)));
-
-    private static ushort NisiStatus(NisiColor color) => color switch
-    {
-        NisiColor.Alpha => StatusId.FinalDecreeNisiAlpha,
-        NisiColor.Beta => StatusId.FinalDecreeNisiBeta,
-        NisiColor.Gamma => StatusId.FinalDecreeNisiGamma,
-        _ => StatusId.FinalDecreeNisiDelta,
-    };
 
     private static Vector2 Flat2(Vector3 v) => new(v.X, v.Z);
 
