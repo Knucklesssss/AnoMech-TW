@@ -35,6 +35,7 @@ public static class TeaConstants
         public const uint BruteJustice = 11340;
         public const uint SteamChakram = 11341;
         public const uint LiquidRage = 11337;
+        public const uint GelidGaol = 11393;
         public const uint Helper = 9020;
     }
 
@@ -44,6 +45,7 @@ public static class TeaConstants
         public const uint BruteJustice = 9216;
         public const uint SteamChakram = 9217;
         public const uint LiquidRage = 9213;
+        public const uint GelidGaol = 9219;
     }
 
     public static class ActionId
@@ -65,6 +67,17 @@ public static class TeaConstants
         public const uint CrashingThunder = 0x4841;
         public const uint BruteJusticeAuto = 0x497B;
         public const uint CruiseChaserAuto = 0x497A;
+        public const uint MissileCommand = 0x484D;
+        public const uint EarthMissile = 0x484E;
+        public const uint IceMissile = 0x484F;
+        public const uint Enumeration = 0x4850;
+        public const uint HiddenMinefield = 0x4851;
+        public const uint HiddenMine = 0x4852;
+        public const uint MineShrapnel = 0x4853;
+        public const uint Verdict = 0x483B;
+        public const uint LimitCutP2 = 0x4833;
+        public const uint FlarethrowerP2 = 0x4845;
+        public const uint FlarethrowerP2Aoe = 0x4846;
     }
 
     public static class StatusId
@@ -81,6 +94,12 @@ public static class TeaConstants
         public const ushort CompressedLightning = 0x85F;
         public const ushort WaterResistanceDown = 0x860;
         public const ushort LightningResistanceDown = 0x861;
+        public const ushort FinalJudgmentNisiAlpha = 0x8B0;
+        public const ushort FinalJudgmentNisiBeta = 0x8B1;
+        public const ushort FinalJudgmentNisiGamma = 0x85B;
+        public const ushort FinalJudgmentNisiDelta = 0x85C;
+        public const ushort Invincibility = 775;
+        public const ushort FireResistanceDown = 0x832;
     }
 
     public static class TimelineId
@@ -94,6 +113,13 @@ public static class TeaConstants
         public static readonly uint[] LimitCut = [79, 80, 81, 82, 83, 84, 85, 86];
         public const uint CompressedWater = 68;
         public const uint CompressedLightning = 69;
+        public const uint Enumeration = 65;
+        public const uint IceMissile = 67;
+    }
+
+    public static class EObjId
+    {
+        public const uint EarthMissileVoidzone = 0x1E958C;
     }
 
     // The limit cut actions carry no omen; these flash where they landed, on top of the action's own effect.
