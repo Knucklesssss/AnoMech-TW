@@ -95,6 +95,7 @@
     <Compile Include="../AnoMech/Scenarios/Tea/P2/TeaP2MissileRules.cs" Link="Production/TeaP2MissileRules.cs" />
     <Compile Include="../AnoMech/Scenarios/Tea/P2/TeaP2MissileState.cs" Link="Production/TeaP2MissileState.cs" />
     <Compile Include="../AnoMech/Scenarios/Tea/P2/TeaP2MissileStateOverrides.cs" Link="Production/TeaP2MissileStateOverrides.cs" />
+    <Compile Include="../AnoMech/Scenarios/Tea/P2/TeaP2MissileLayout.cs" Link="Production/TeaP2MissileLayout.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../AnoMech/Core/Game/SimRandom.cs" Link="Production/SimRandom.cs" />

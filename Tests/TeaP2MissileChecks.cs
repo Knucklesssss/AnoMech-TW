@@ -15,6 +15,7 @@ internal static class TeaP2MissileChecks
         CheckPartners();
         CheckNextLightning();
         CheckState();
+        TeaP2MissileLayoutChecks.Run();
         Console.WriteLine("TEA P2 missile checks passed.");
     }
 
