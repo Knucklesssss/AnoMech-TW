@@ -115,6 +115,10 @@ public static class TeaP2Rules
 
     public static bool HolderDeadWipes(IReadOnlyList<Vector2?> positions, int holder) => positions[holder] == null;
 
+    // The lightning pair is the two healers in sep改, so a healer sharer takes it before a passer-by.
+    public static int NextLightningHolder(IReadOnlyList<int> takers)
+        => takers.Where(i => (PartyRole)i is PartyRole.RegenHealer or PartyRole.ShieldHealer).DefaultIfEmpty(takers.Count > 0 ? takers[0] : -1).First();
+
     // touching holds the pairs already in contact: a touch resolves only on the frame it starts. A pair
     // held together (godmode keeps clashing colours alive) resolves once, and a holder whose nisi expires
     // beside a same-colour holder is not re-copied (66 of 67 logged expiries, none regained).

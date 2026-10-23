@@ -235,8 +235,7 @@ public sealed class TeaP2Scenario : IScenario
             return;
         }
         nextWater = (PartyRole)waterTakers[SimRandom.Current.Next(waterTakers.Count)];
-        var healer = lightningTakers.FirstOrDefault(i => (PartyRole)i is PartyRole.RegenHealer or PartyRole.ShieldHealer, -1);
-        nextLightning = (PartyRole)(healer >= 0 ? healer : lightningTakers[0]);
+        nextLightning = (PartyRole)Rules.NextLightningHolder(lightningTakers);
     }
 
     private void SpawnTornado()
