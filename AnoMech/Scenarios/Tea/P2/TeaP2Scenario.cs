@@ -37,7 +37,6 @@ public sealed class TeaP2Scenario : IScenario
     private Vector2 waterStackSpot;
     private PartyRole? nextWater;
     private PartyRole? nextLightning;
-    private float nextTrace;
 
     public void Run(SimWorld worldParam, int? selectedAi)
     {
@@ -55,8 +54,6 @@ public sealed class TeaP2Scenario : IScenario
         waterHolder = state.WaterHealer;
         lightningHolder = state.LightningDps;
         ScenarioAiRunner.Run(AiStrats, selectedAi, state, world);
-        nextTrace = 0f;
-        Plugin.Log.Info($"[TeaP2] start ai={selectedAi} water={state.WaterHealer} lightning={state.LightningDps} chakram={state.ChakramSpot}->{state.ChakramTarget} nisi={string.Join(",", state.InitialNisi.Select(kv => $"{kv.Key}:{kv.Value}"))}");
 
         world.Events.Add(0.5f, SpawnBosses);
         world.Events.Add(1.37f, () => bruteJustice?.SetVisible(true));
@@ -117,39 +114,13 @@ public sealed class TeaP2Scenario : IScenario
     public void Tick(float delta, float elapsed)
     {
         if (state == null) return;
-        if (elapsed >= nextTrace)
-        {
-            nextTrace = elapsed + 1f;
-            Trace(elapsed);
-        }
         var positions = Positions();
         var colors = Enumerable.Range(0, 8).Select(i => ColorOf(party.Get((PartyRole)i))).ToArray();
         var outcome = Rules.ResolveContacts(positions, colors, touchingPairs);
         foreach (var (receiver, color) in outcome.Copies)
-        {
-            Plugin.Log.Info($"[TeaP2] t={elapsed:F2} copy {color} -> {(PartyRole)receiver}");
             party.Get((PartyRole)receiver)?.AddStatus(NisiStatus(color), Rules.NisiSeconds);
-        }
         foreach (var victim in outcome.Deaths)
-        {
-            Plugin.Log.Info($"[TeaP2] t={elapsed:F2} clash death {(PartyRole)victim}");
             party.Get((PartyRole)victim)?.Die("與不同顏色的判決接觸");
-        }
-    }
-
-    // Temporary diagnostic for the in-game check: one line per second in dalamud.log.
-    private void Trace(float elapsed)
-    {
-        var members = Enumerable.Range(0, 8).Select(i =>
-        {
-            var m = party.Get((PartyRole)i);
-            if (m == null) return $"{(PartyRole)i}:none";
-            var p = Flat2(m.Position);
-            var flags = $"{ColorOf(m)?.ToString()[0]}{(m.HasStatus(StatusId.CompressedWater) ? "W" : "")}{(m.HasStatus(StatusId.CompressedLightning) ? "L" : "")}{(m.IsAlive() ? "" : "X")}";
-            return $"{(PartyRole)i}({p.X:F1},{p.Y:F1}){flags}";
-        });
-        string Boss(string name, SimEnemy? e) => e == null ? $"{name}:none" : $"{name}({e.Position.X:F1},{e.Position.Z:F1}) cast={e.IsCasting} tgt={e.Targetable}";
-        Plugin.Log.Info($"[TeaP2] t={elapsed:F1} {string.Join(" ", members)} | {Boss("BJ", bruteJustice)} {Boss("CC", cruiseChaser)} {Boss("chakram", chakram)} helpers={helpers.Count}");
     }
 
     private void SpawnBosses()
@@ -295,10 +266,7 @@ public sealed class TeaP2Scenario : IScenario
     {
         foreach (var member in party.ActiveMembers().ToList())
             if (member.IsAlive() && inside(Flat2(member.Position)))
-            {
-                Plugin.Log.Info($"[TeaP2] {cause}: {(member as ISimPartyMember)?.Role} at {Flat2(member.Position)}");
                 member.Die(cause);
-            }
     }
 
     private Vector2?[] Positions()
