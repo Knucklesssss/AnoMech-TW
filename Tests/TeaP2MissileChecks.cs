@@ -14,6 +14,7 @@ internal static class TeaP2MissileChecks
         CheckFlare();
         CheckPartners();
         CheckNextLightning();
+        CheckState();
         Console.WriteLine("TEA P2 missile checks passed.");
     }
 
@@ -95,6 +96,38 @@ internal static class TeaP2MissileChecks
         Check(TeaP2Rules.NextLightningHolder([(int)PartyRole.PhysRangedDps, (int)PartyRole.ShieldHealer]) == (int)PartyRole.ShieldHealer, "Lightning goes to the healer sharer.");
         Check(TeaP2Rules.NextLightningHolder([(int)PartyRole.MeleeDpsA]) == (int)PartyRole.MeleeDpsA, "Without a healer it goes to the first sharer.");
         Check(TeaP2Rules.NextLightningHolder([]) == -1, "Nobody to take it means no holder.");
+    }
+
+    private static void CheckState()
+    {
+        PartyRole[] dps = [PartyRole.MeleeDpsA, PartyRole.MeleeDpsB, PartyRole.PhysRangedDps, PartyRole.CasterDps];
+        PartyRole[] supports = [PartyRole.MainTank, PartyRole.OffTank, PartyRole.RegenHealer, PartyRole.ShieldHealer];
+        var forced = new TeaP2MissileState(new TeaP2MissileStateOverrides
+        {
+            HoldersAreDps = true, WaterDps = PartyRole.PhysRangedDps, LightningHealer = PartyRole.ShieldHealer, EnumerationPair = 1, IceTank = PartyRole.OffTank,
+        });
+        Check(forced.HoldersAreDps && forced.WaterDps == PartyRole.PhysRangedDps && forced.LightningHealer == PartyRole.ShieldHealer
+              && forced.Enumeration == (PartyRole.MeleeDpsA, PartyRole.PhysRangedDps) && forced.IceTank == PartyRole.OffTank, "Overrides stick.");
+        Check(forced.StartNisi.Keys.Order().SequenceEqual(dps) && forced.StartNisi.Values.Distinct().Count() == 4, "DPS holders hold four colours.");
+        Check(forced.Swapped && forced.WaterResistHealer == PartyRole.RegenHealer, "D1+D3 enumeration swaps; the other healer had water.");
+        var supportHolders = new TeaP2MissileState(new TeaP2MissileStateOverrides { HoldersAreDps = false, EnumerationPair = 0 });
+        Check(supportHolders.StartNisi.Keys.Order().SequenceEqual(supports) && !supportHolders.Swapped, "Support holders; D1+D2 does not swap.");
+        for (var pair = 0; pair < 6; pair++)
+        {
+            var s = new TeaP2MissileState(new TeaP2MissileStateOverrides { EnumerationPair = pair });
+            Check(s.Swapped == pair is 1 or 4, $"Enumeration pair {pair} swaps only for D1D3 and D2D4.");
+        }
+        for (var i = 0; i < 50; i++)
+        {
+            var r = new TeaP2MissileState(new TeaP2MissileStateOverrides());
+            Check(r.WaterDps is PartyRole.MeleeDpsA or PartyRole.PhysRangedDps or PartyRole.CasterDps, "Water goes to D1, D3 or D4.");
+            Check(dps.Contains(r.LightningResistDps) && r.LightningResistDps != r.WaterDps, "The old lightning holder is another DPS.");
+            Check(r.LightningHealer is PartyRole.RegenHealer or PartyRole.ShieldHealer && r.WaterResistHealer != r.LightningHealer, "The healers split lightning and the water resistance.");
+            Check(r.IceTank is PartyRole.MainTank or PartyRole.OffTank && r.Enumeration.First != r.Enumeration.Second && dps.Contains(r.Enumeration.First) && dps.Contains(r.Enumeration.Second), "Ice on a tank, enumeration on two DPS.");
+            Check(r.Judgments.Count == 8 && r.Judgments.Values.GroupBy(c => c).All(g => g.Count() == 2), "Two of each judgment.");
+        }
+        var bad = new TeaP2MissileState(new TeaP2MissileStateOverrides { WaterDps = PartyRole.MeleeDpsB, EnumerationPair = 6, IceTank = PartyRole.RegenHealer });
+        Check(bad.WaterDps != PartyRole.MeleeDpsB && bad.IceTank is PartyRole.MainTank or PartyRole.OffTank, "Bad overrides are ignored.");
     }
 
     private static bool[] Tanks(params int[] tanks)
