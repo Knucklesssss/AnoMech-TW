@@ -15,7 +15,10 @@ namespace AnoMech.Windows;
 /// </summary>
 public sealed class PositionEditorWindow : Window
 {
-    private static readonly string[] PracticeRoleLabels = ["MT", "ST", "H1", "H2", "D1", "D2", "D3", "D4"];
+    private static readonly string[] StandardRoleLabels = ["MT", "ST", "H1", "H2", "D1", "D2", "D3", "D4"];
+    private static readonly string[] ThirdHealerRoleLabels = [.. StandardRoleLabels[..^1], "H3"];
+    private static string[] PracticeRoleLabels
+        => Plugin.GameInstance?.ActiveScenario?.Phase.Zone.ThirdHealer == true ? ThirdHealerRoleLabels : StandardRoleLabels;
 
     private string? selectedPracticeStepId;
     private string? selectedIntervalId;

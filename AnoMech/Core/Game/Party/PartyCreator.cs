@@ -41,11 +41,11 @@ internal static unsafe class PartyCreator
 
     private static readonly Random Rng = new();
 
-    public static void Populate(SimParty party, SimPlayer player, uint playerJob, SimWorld world, PartyRole? roleOverride = null, bool solo = false)
+    public static void Populate(SimParty party, SimPlayer player, uint playerJob, SimWorld world, PartyRole? roleOverride = null, bool solo = false, bool thirdHealer = false)
     {
         var presets = roleOverride is { } skip
-            ? PartyPresets.ForRole(skip)
-            : PartyPresets.ForPlayerJob(playerJob);
+            ? PartyPresets.ForRole(skip, thirdHealer)
+            : PartyPresets.ForPlayerJob(playerJob, thirdHealer);
         var itemSheet = Plugin.DataManager.GetExcelSheet<Item>();
 
         for (int i = 0; i < presets.Count; i++)

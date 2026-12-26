@@ -17,6 +17,9 @@ public interface IZone
     byte Level => 0;
     ushort ItemLevel => 0;
 
+    // True when the guide plays three healers and three DPS: the CasterDps slot is then H3, not D4.
+    bool ThirdHealer => false;
+
     // At least one; [0] is the default.
     IReadOnlyList<WaymarkLayout> WaymarkPresets { get; }
 

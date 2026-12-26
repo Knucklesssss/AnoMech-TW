@@ -71,6 +71,7 @@ public unsafe class MainWindow : Window, IDisposable
     // (H1 = regen), D1/D2 melee DPS, D3/D4 ranged DPS (D3 = phys).
     private static readonly string[] RoleLabels =
         ["自動", "MT", "ST", "H1", "H2", "D1", "D2", "D3", "D4"];
+    private static readonly string[] ThirdHealerRoleLabels = [.. RoleLabels[..^1], "H3"];
 
 #if DEBUG
     private readonly DebugMenu debugMenu;
@@ -502,7 +503,8 @@ public unsafe class MainWindow : Window, IDisposable
         ImGui.TextUnformatted("選擇你的職能：");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(120);
-        if (ImGui.Combo("##role", ref idx, RoleLabels, RoleLabels.Length))
+        var labels = _selectedScenario?.Phase.Zone.ThirdHealer == true ? ThirdHealerRoleLabels : RoleLabels;
+        if (ImGui.Combo("##role", ref idx, labels, labels.Length))
             _roleOverride = idx == 0 ? null : (PartyRole)(idx - 1);
     }
 

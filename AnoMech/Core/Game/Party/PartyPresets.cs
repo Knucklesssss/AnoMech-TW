@@ -10,14 +10,15 @@ namespace AnoMech.Core.Game.Party;
 // fills is null, so role indices stay stable across the skip.
 public static class PartyPresets
 {
-    public static IReadOnlyList<PartyMemberPreset?> ForPlayerJob(uint playerJob) =>
-        ForRole(SkipRoleForJob(playerJob));
+    public static IReadOnlyList<PartyMemberPreset?> ForPlayerJob(uint playerJob, bool thirdHealer = false) =>
+        ForRole(SkipRoleForJob(playerJob), thirdHealer);
 
-    public static IReadOnlyList<PartyMemberPreset?> ForRole(PartyRole skip)
+    public static IReadOnlyList<PartyMemberPreset?> ForRole(PartyRole skip, bool thirdHealer = false)
     {
         var result = new PartyMemberPreset?[Standard.Length];
         for (int i = 0; i < Standard.Length; i++)
             result[i] = (PartyRole)i == skip ? null : Standard[i];
+        if (thirdHealer && skip != PartyRole.CasterDps) result[(int)PartyRole.CasterDps] = ThirdHealer;
         return result;
     }
 
@@ -35,6 +36,10 @@ public static class PartyPresets
         23 or 31 or 38 => PartyRole.PhysRangedDps,            // BRD / MCH / DNC
         _ => PartyRole.CasterDps,
     };
+
+    private static readonly PartyMemberPreset ThirdHealer =
+        new("Astrologian", ClassJob: 33, Level: 90,
+            Head: 2902, Body: 3225, Hands: 3687, Legs: 3463, Feet: 3894); // Healer's
 
     public static readonly PartyMemberPreset[] Standard =
     [
