@@ -127,7 +127,7 @@ public sealed class UcobP2Fight
     public void CalamitousBlaze()
     {
         stage.CastFrom(Vector2.Zero, UcobP2Layout.Three, ActionId.CalamitousBlaze);
-        if (!Cooldowns.TankLbUp) stage.Kill(Living(stage.Positions()), "災厄之焰落下時沒有坦克極限技");
+        if (!Cooldowns.TankLbUp) stage.Kill(Living(stage.Positions()), "靈災之焰落下時沒有坦克極限技");
     }
 
     public void BahamutLands()

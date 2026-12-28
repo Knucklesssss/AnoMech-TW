@@ -71,7 +71,7 @@ internal static class UcobP5Checks
     private static void Idle()
     {
         Check(Play(new UcobP5Scenario("", UcobP5Scenario.Opening), 20f, 20f, null).Deaths.Length > 0, "P5: tanks who stay in the group take it with them.");
-        Check(Play(new UcobP5Scenario("", UcobP5Scenario.SecondFlares), 30f, 20f, null).Deaths.Contains("被百京核爆炸到"), "P5: the exaflares must cross the middle.");
+        Check(Play(new UcobP5Scenario("", UcobP5Scenario.SecondFlares), 30f, 20f, null).Deaths.Contains("被百京火光炸到"), "P5: the exaflares must cross the middle.");
         UcobSettingsWindow.Shared.Overrides.Preferred = PartyRole.MainTank;
         var stray = Play(new UcobP5Scenario("", UcobP5Scenario.Opening), 9.5f, 20f, 0, null,
             (9f, world => world.Party.Get(PartyRole.PhysRangedDps)!.SetPosition(new(new Vector3(12f, 0f, 0f), 0f))));

@@ -99,7 +99,7 @@ public sealed class Game : IDisposable
             new AnoMech.Scenarios.Ucob.P2.UcobP2Scenario("從第二次冰火雷", AnoMech.Scenarios.Ucob.P2.UcobP2Scenario.SecondRound),
             new AnoMech.Scenarios.Ucob.P2.UcobP2Scenario("從第三次冰火雷", AnoMech.Scenarios.Ucob.P2.UcobP2Scenario.ThirdQuote),
             new AnoMech.Scenarios.Ucob.P2.UcobP2Scenario("從小龍俯衝", AnoMech.Scenarios.Ucob.P2.UcobP2Scenario.Dives),
-            new AnoMech.Scenarios.Ucob.P2.UcobP2Scenario("從第七零災", AnoMech.Scenarios.Ucob.P2.UcobP2Scenario.SeventhUmbral),
+            new AnoMech.Scenarios.Ucob.P2.UcobP2Scenario("從第七靈災", AnoMech.Scenarios.Ucob.P2.UcobP2Scenario.SeventhUmbral),
             new AnoMech.Scenarios.Ucob.P3.UcobQuickmarchScenario(),
             new AnoMech.Scenarios.Ucob.P3.UcobBlackfireScenario(),
             new AnoMech.Scenarios.Ucob.P3.UcobFellruinScenario(),

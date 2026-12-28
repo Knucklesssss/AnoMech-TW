@@ -36,7 +36,7 @@ public sealed class UcobExaflares(UcobStage stage)
             if (fire.Age < BurstAt(fire.Bursts)) continue;
             var at = fire.Set.Burst(fire.Lane, fire.Bursts);
             if (fire.Bursts > 0) stage.CastFrom(at, at + fire.Set.Travel, ActionId.ExaflareRest);
-            stage.Kill(UcobRules.Within(stage.Positions(), at, UcobP5Rules.FlareRadius), "被百京核爆炸到");
+            stage.Kill(UcobRules.Within(stage.Positions(), at, UcobP5Rules.FlareRadius), "被百京火光炸到");
             fire.Bursts++;
         }
         fires.RemoveAll(fire => fire.Bursts == UcobFlares.Bursts);

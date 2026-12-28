@@ -152,7 +152,7 @@ public sealed class UcobTrio
         var halfWidth = boss == UcobBoss.Bahamut ? Rules.BahamutLane : Rules.NarrowLane;
         stage.Kill(InLane(stage.Positions(), dive.From, dive.Direction, Rules.LaneLength, halfWidth), boss switch
         {
-            UcobBoss.Bahamut => "被百萬核爆衝撞到",
+            UcobBoss.Bahamut => "被百萬火光衝撞到",
             UcobBoss.Nael => "被月流衝撞到",
             _ => "被旋風衝撞到",
         });
@@ -204,14 +204,14 @@ public sealed class UcobTrio
 
     public void LandPuddles()
     {
-        stage.Kill(puddles.SelectMany(at => Within(stage.Positions(), at, Rules.PuddleRadius)), "站在百萬核爆的地面圈裡");
+        stage.Kill(puddles.SelectMany(at => Within(stage.Positions(), at, Rules.PuddleRadius)), "站在百萬火光的地面圈裡");
         puddles.Clear();
     }
 
     public void LandSpread(IReadOnlyCollection<PartyRole> targets)
     {
         CastOnEach(ActionId.MegaflareSpread, targets);
-        stage.Kill(Overlapped(stage.Positions(), targets.Select(role => (int)role), Rules.SpreadRadius), "單點核爆沒有散開");
+        stage.Kill(Overlapped(stage.Positions(), targets.Select(role => (int)role), Rules.SpreadRadius), "單點百萬火光沒有散開");
     }
 
     public void MarkStack(IEnumerable<PartyRole> targets) => Mark(LockonId.MegaflareStack, targets);
@@ -222,7 +222,7 @@ public sealed class UcobTrio
         var alive = targets.Where(role => stage.At(role) != null).ToList();
         if (alive.Count == 0 || stage.At(alive[0]) is not { } at) return;
         CastOnEach(ActionId.MegaflareStack, alive.Take(1));
-        if (!Cooldowns.TankLbUp) stage.Kill(Rules.StackVictims(stage.Positions(), at, Rules.StackRadius, targets.Count), "分攤核爆人數不足");
+        if (!Cooldowns.TankLbUp) stage.Kill(Rules.StackVictims(stage.Positions(), at, Rules.StackRadius, targets.Count), "百萬火光分攤人數不足");
     }
 
     public void MarkShakers(IEnumerable<PartyRole> targets) => Mark(LockonId.EarthShaker, targets);
@@ -346,7 +346,7 @@ public sealed class UcobTrio
         if (bahamut == null || stage.Member(Tank) is not { } tank || !tank.IsAlive()) return;
         bahamut.Face(tank);
         bahamut.Cast(ActionId.FlareBreath, castSeconds: 0f, targetId: tank.GameObjectId);
-        stage.Kill(Rules.BreathVictims(stage.Positions(), (int)Tank, Flat2(bahamut.Position)), "被核爆吐息掃到");
+        stage.Kill(Rules.BreathVictims(stage.Positions(), (int)Tank, Flat2(bahamut.Position)), "被火光吐息掃到");
     }
 
     public void CastFlatten() => bahamut?.Cast(ActionId.Flatten, castSeconds: 4f, targetId: stage.Member(Tank)?.GameObjectId);
