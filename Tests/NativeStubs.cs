@@ -20,6 +20,7 @@ namespace AnoMech.Core.SimObjects
         public float Elapsed { get; private set; }
         public List<SimEnemy> Enemies { get; } = [];
         public List<RecordedCast> Casts { get; } = [];
+        public List<string> UnseenCasts { get; } = [];
         public List<SimTether> Tethers { get; } = [];
         public ObstacleField Obstacles { get; } = new();
         public List<SimEventObject> EventObjects { get; } = [];
@@ -29,6 +30,13 @@ namespace AnoMech.Core.SimObjects
             var spawned = new SimEventObject(config);
             EventObjects.Add(spawned);
             return spawned;
+        }
+        public SimTether Tether(SimEnemy? a, SimCharacter? b, ushort id) => Tether((SimCharacter?)null, b, id);
+        public SimTether Tether(SimEnemy? a, PassableEnd b, ushort id)
+        {
+            var tether = new SimTether(null, b.Initial, id, 0) { Anchor = a, HalfWidth = b.HalfWidth };
+            Tethers.Add(tether);
+            return tether;
         }
         public SimTether Tether(SimCharacter? a, SimCharacter? b, ushort id, float duration = 0f, ushort debuffStatusId = 0)
         {
@@ -55,7 +63,14 @@ namespace AnoMech.Core.SimObjects
             Events.Tick(dt);
             foreach (var member in Party.ActiveMembers()) member.TickMovement(dt, Obstacles);
             foreach (var enemy in Enemies) enemy.TickFollow(dt);
+            foreach (var tether in Tethers) tether.Pass(this);
         }
+    }
+
+    public sealed record PassableEnd(SimCharacter? Initial, float HalfWidth);
+    public static class End
+    {
+        public static PassableEnd Passable(SimCharacter? initial = null, float halfWidth = 0.5f) => new(initial, halfWidth);
     }
 
     public sealed class SimParty
@@ -65,7 +80,8 @@ namespace AnoMech.Core.SimObjects
         private readonly SimCharacter[] members = Enumerable.Range(0, 8).Select(i => new SimCharacter { GameObjectId = (uint)(i + 1) }).ToArray();
         public SimCharacter? Get(int role) => members[role];
         public SimCharacter? Get(PartyRole role) => Get((int)role);
-        public void GiveInvuln(PartyRole role, float seconds) { }
+        public const ushort InvulnStatusId = 409;
+        public void GiveInvuln(PartyRole role, float seconds = 10f) => Get(role)?.AddStatus(InvulnStatusId, seconds);
         public void WipeAllPlayers(string cause)
         {
             foreach (var member in members) member.Die(cause);
@@ -100,7 +116,14 @@ namespace AnoMech.Core.SimObjects
         public float Rotation => 0f;
         public List<uint> Lockons { get; } = [];
         public void AttachLockonVfx(uint id, float duration = 0f, bool persistent = true) => Lockons.Add(id);
-        public void Knockback(Vector3 source, float distance) { }
+        // Slides at Movement.Knockback's speed; the walk under way is dropped.
+        public void Knockback(Vector3 source, float distance)
+        {
+            var away = Position - source;
+            slide = Position + (away.LengthSquared() < 1e-6f ? Vector3.UnitZ : Vector3.Normalize(away)) * distance;
+            destination = null;
+        }
+        private Vector3? slide;
         public void SetPosition(Placement placement)
         {
             Position = placement.Position;
@@ -123,7 +146,11 @@ namespace AnoMech.Core.SimObjects
         public TestStatus? FindStatus(ushort id) => Statuses.Contains(id) ? new(StatusStacks.GetValueOrDefault(id, 1)) : null;
         public sealed record TestStatus(int Stacks);
         public void RemoveStatus(ushort id) => Statuses.Remove(id);
-        public void Die(string cause) => DeathCause ??= cause;
+        // As Game.Kill: an invulnerable member shrugs it off.
+        public void Die(string cause)
+        {
+            if (!HasStatus(SimParty.InvulnStatusId)) DeathCause ??= cause;
+        }
         public void MoveTo(Vector3 position)
         {
             if (SimulateMovement) destination = position;
@@ -137,6 +164,13 @@ namespace AnoMech.Core.SimObjects
                     remaining.Remove(id);
                     RemoveStatus(id);
                 }
+            if (slide is { } end)
+            {
+                var left = end - Position;
+                if (left.Length() <= 25f * dt) { Position = end; slide = null; }
+                else Position += Vector3.Normalize(left) * 25f * dt;
+                return;
+            }
             if (destination is not { } goal) return;
             var from = new Vector2(Position.X, Position.Z);
             var target = obstacles.ClampOutside(new Vector2(goal.X, goal.Z));
@@ -158,34 +192,42 @@ namespace AnoMech.Core.SimObjects
         public static bool IsAlive(this SimCharacter? c) => c is { DeathCause: null };
     }
 
-    public enum EnemyListMode { Never, Always }
+    public enum EnemyListMode { Never, Always, OnlyWhenVisible }
     public sealed record EnemySpawnConfig(uint BNpcBaseId, uint NameId = 0, int Level = 1,
         bool Targetable = false, EnemyListMode EnemyList = EnemyListMode.Always,
         bool IsVisible = true, Placement? Placement = null, uint? ModelCharaId = null,
         float? Scale = null, float? HitboxRadius = null);
     public sealed record RecordedCast(float Time, uint ActionId, Vector3 SourcePosition,
-        ulong? TargetId, float CastSeconds, float FireDelay);
+        ulong? TargetId, float CastSeconds, float FireDelay, SimEnemy Caster);
 
     public sealed class SimEnemy(SimWorld world, EnemySpawnConfig config, uint id)
     {
-        public bool Targetable => config.Targetable;
         public Vector3 Position { get; private set; } = config.Placement?.Position ?? default;
+        // Its model takes some frames to load; until then the client shows nothing of what it casts.
+        private readonly float loadedAt = world.Elapsed + 0.5f;
         private SimCharacter? followed;
         private float followSpeed, stopDistance, busy;
         public uint GameObjectId => id;
+        public uint BNpcBaseId => config.BNpcBaseId;
         public bool Visible { get; private set; } = config.IsVisible;
         public bool Despawned { get; private set; }
         public List<uint> Timelines { get; } = [];
         public void SetVisible(bool visible) => Visible = visible;
+        public bool Targetable { get; private set; } = config.Targetable;
+        public void SetTargetable(bool targetable) => Targetable = targetable;
+        public List<uint> Yells { get; } = [];
+        public void Yell(uint npcYellId) => Yells.Add(npcYellId);
         public void PlayActionTimeline(uint id) => Timelines.Add(id);
         public void Despawn() => Despawned = true;
         public void Cast(uint actionId, Vector3? targetLocation = null, float castSeconds = 0f,
             ulong? targetId = null, float fireDelay = 0f)
         {
             busy = castSeconds > 0f ? castSeconds : 0.6f;
-            world.Casts.Add(new(world.Elapsed, actionId, Position, targetId, castSeconds, fireDelay));
+            if (world.Elapsed < loadedAt) world.UnseenCasts.Add($"{actionId} at {world.Elapsed:F2}");
+            world.Casts.Add(new(world.Elapsed, actionId, Position, targetId, castSeconds, fireDelay, this));
         }
         public void Face(SimCharacter target) { }
+        public void AddStatusParam(ushort statusId, int param) { }
         public void SetPosition(Placement placement) => Position = placement.Position;
         public void Follow(SimCharacter? target = null, float speed = 6f, float? stopDistance = null)
         {
@@ -193,8 +235,10 @@ namespace AnoMech.Core.SimObjects
             followSpeed = speed;
             this.stopDistance = stopDistance ?? 0f;
         }
-        public void SetTarget(SimCharacter? target, float speed = 6f, float? stopDistance = null) =>
-            Follow(target, speed, stopDistance);
+        public void SetTarget(SimCharacter? target, bool follow = true, float speed = 6f, float? stopDistance = null)
+        {
+            if (follow) Follow(target, speed, stopDistance);
+        }
         // As Movement.TickFollow: a cast holds the enemy still.
         public void TickFollow(float dt)
         {
@@ -208,6 +252,23 @@ namespace AnoMech.Core.SimObjects
     {
         public SimCharacter? A => a;
         public SimCharacter? B => b;
+        public SimEnemy? Anchor { get; init; }
+        public float HalfWidth { get; init; }
+        // As PassableEnd: whoever stands on the line between the anchor and the holder takes it over.
+        public void Pass(SimWorld world)
+        {
+            if (!IsActive || Anchor == null || b is not { } holder || !holder.IsAlive()) return;
+            var line = Anchor.Position - holder.Position;
+            var length = line.Length();
+            if (length < 0.01f) return;
+            line /= length;
+            b = world.Party.ActiveMembers()
+                .Where(c => c != holder && !world.Tethers.Any(t => t.IsActive && t.TetherId == TetherId && t.B == c))
+                .Select(c => (Member: c, Offset: c.Position - holder.Position))
+                .Where(c => Vector3.Dot(c.Offset, line) is var ahead && ahead >= 0.1f && ahead <= length
+                    && (c.Offset - line * ahead).Length() <= HalfWidth)
+                .OrderBy(c => c.Offset.Length()).Select(c => c.Member).FirstOrDefault() ?? holder;
+        }
         public ushort TetherId => id;
         public bool IsActive { get; private set; } = true;
         public bool Resolved { get; set; }
@@ -218,6 +279,38 @@ namespace AnoMech.Core.SimObjects
             IsActive = false;
             a?.RemoveStatus(status); b?.RemoveStatus(status);
         }
+    }
+}
+
+namespace AnoMech.Scenarios.Ucob
+{
+    // Buttons cannot be pressed here: with the bots on, theirs simply work. As in PracticeLimitBreakRuntime,
+    // a step during the cast breaks it off.
+    public sealed class UcobCooldowns(UcobStage stage)
+    {
+        // UNVERIFIED whether a tank's is cast at all: UCOB_LB sets how long it takes.
+        private static readonly float CastSeconds = float.TryParse(Environment.GetEnvironmentVariable("UCOB_LB"), out var seconds) ? seconds : 2.7f;
+        private float now, tankLbAt = float.NegativeInfinity;
+        private bool gauge, braced;
+        private (PartyRole Tank, Vector2 At, float Start)? cast;
+        public bool TankLbUp => now - tankLbAt < 8f;
+        public void Tick(float delta)
+        {
+            now += delta;
+            if (cast is not { } pressed) return;
+            if (stage.At(pressed.Tank) is not { } at || Vector2.Distance(at, pressed.At) > 0.05f) cast = null;
+            else if (now >= pressed.Start + CastSeconds) (tankLbAt, cast) = (now, null);
+        }
+        public void FillGauge() => gauge = true;
+        public void EmptyGauge() => gauge = false;
+        public void BotPressesTankLb(PartyRole tank, PartyRole? busy = null)
+        {
+            if (gauge && stage.At(tank) is { } at) cast = (tank, at, now);
+            gauge = false;
+        }
+        public void TurnInvulnerable(PartyRole tank) => stage.World.Party.GiveInvuln(tank);
+        public void BotsBrace() => braced = true;
+        public bool Braced(PartyRole role) => braced;
     }
 }
 

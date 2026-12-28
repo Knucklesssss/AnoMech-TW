@@ -94,7 +94,24 @@ public sealed class Game : IDisposable
             new AnoMech.Scenarios.Tea.P2.TeaP2MissileScenario(),
             new AnoMech.Scenarios.Ucob.P1.UcobP1OpeningScenario(),
             new AnoMech.Scenarios.Ucob.P1.UcobP1SecondScenario(),
-            new AnoMech.Scenarios.Ucob.P1.UcobP1ThirdScenario()
+            new AnoMech.Scenarios.Ucob.P1.UcobP1ThirdScenario(),
+            new AnoMech.Scenarios.Ucob.P2.UcobP2Scenario("從天崩地裂", 0f),
+            new AnoMech.Scenarios.Ucob.P2.UcobP2Scenario("從第二次冰火雷", AnoMech.Scenarios.Ucob.P2.UcobP2Scenario.SecondRound),
+            new AnoMech.Scenarios.Ucob.P2.UcobP2Scenario("從第三次冰火雷", AnoMech.Scenarios.Ucob.P2.UcobP2Scenario.ThirdQuote),
+            new AnoMech.Scenarios.Ucob.P2.UcobP2Scenario("從小龍俯衝", AnoMech.Scenarios.Ucob.P2.UcobP2Scenario.Dives),
+            new AnoMech.Scenarios.Ucob.P2.UcobP2Scenario("從第七零災", AnoMech.Scenarios.Ucob.P2.UcobP2Scenario.SeventhUmbral),
+            new AnoMech.Scenarios.Ucob.P3.UcobQuickmarchScenario(),
+            new AnoMech.Scenarios.Ucob.P3.UcobBlackfireScenario(),
+            new AnoMech.Scenarios.Ucob.P3.UcobFellruinScenario(),
+            new AnoMech.Scenarios.Ucob.P3.UcobHeavensfallScenario(),
+            new AnoMech.Scenarios.Ucob.P3.UcobTenstrikeScenario(),
+            new AnoMech.Scenarios.Ucob.P3.UcobOctetScenario(),
+            new AnoMech.Scenarios.Ucob.P4.UcobP4Scenario("從頭", 0f),
+            new AnoMech.Scenarios.Ucob.P4.UcobP4Scenario("從第二輪", AnoMech.Scenarios.Ucob.P4.UcobP4Scenario.SecondRound),
+            new AnoMech.Scenarios.Ucob.P5.UcobP5Scenario("從頭", AnoMech.Scenarios.Ucob.P5.UcobP5Scenario.Opening),
+            new AnoMech.Scenarios.Ucob.P5.UcobP5Scenario("從第二次地火", AnoMech.Scenarios.Ucob.P5.UcobP5Scenario.SecondFlares),
+            new AnoMech.Scenarios.Ucob.P5.UcobP5Scenario("從第三次地火", AnoMech.Scenarios.Ucob.P5.UcobP5Scenario.ThirdFlares),
+            new AnoMech.Scenarios.Ucob.P5.UcobP5Scenario("從第四次地火", AnoMech.Scenarios.Ucob.P5.UcobP5Scenario.FourthFlares)
         };
 
         // Derive the zone tree from the flat registry (first-appearance order).

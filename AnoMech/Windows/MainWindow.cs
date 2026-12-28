@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using Dalamud.Bindings.ImGui;
@@ -50,8 +51,8 @@ public unsafe class MainWindow : Window, IDisposable
     internal int SelectedStrat => _selectedStrat;
     private int _selectedStrat;
 
-    // Index into the selected scenario's WaymarkPresets; reset to the first preset when the
-    // selected scenario changes. Passed to RunScenario as selectedWaymark on Start. Ignored
+    // Index into the selected scenario's WaymarkPresets; reset to the first preset when a
+    // scenario of another zone is selected. Passed to RunScenario as selectedWaymark on Start. Ignored
     // by scenarios that declare no presets.
     internal int SelectedWaymark => _selectedWaymark;
     private int _selectedWaymark;
@@ -310,12 +311,14 @@ public unsafe class MainWindow : Window, IDisposable
         }
     }
 
-    // Select a scenario and reset its per-scenario UI state (strat, waymark, remembered region).
+    // Select a scenario and restore its per-scenario UI state (remembered region). The phases of a fight share their
+    // strats' names and their waymarks, so those stay as they were picked.
     private void SelectScenario(IScenario scenario)
     {
+        var strat = _selectedScenario?.AiStrats.ElementAtOrDefault(_selectedStrat)?.Name;
+        if (_selectedScenario?.Phase.Zone != scenario.Phase.Zone) _selectedWaymark = 0;
         _selectedScenario = scenario;
-        _selectedStrat = 0;
-        _selectedWaymark = 0;
+        _selectedStrat = Math.Max(0, scenario.AiStrats.ToList().FindIndex(ai => ai.Name == strat));
         // Restore the last region picked for this scenario; null self-heals to its first region when drawn.
         _selectedStratGroup = _stratGroupMemory.GetValueOrDefault(scenario);
     }

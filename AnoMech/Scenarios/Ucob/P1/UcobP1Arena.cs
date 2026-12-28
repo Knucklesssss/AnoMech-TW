@@ -1,6 +1,5 @@
 using System;
 using System.Numerics;
-using AnoMech.Core.Game.Party;
 
 namespace AnoMech.Scenarios.Ucob.P1;
 
@@ -36,8 +35,4 @@ public static class UcobP1Arena
     // Tanks leave their twister without changing their distance, or the boss would follow them.
     public static Vector2 CircleBoss(Vector2 from, Vector2 boss, float radians)
         => boss + Vector2.Transform(from - boss, Matrix3x2.CreateRotation(radians));
-
-    // H2 baits by default. When someone else does, H2 takes that player's place in the party.
-    public static PartyRole PlaceOf(PartyRole role, PartyRole baiter)
-        => role == PartyRole.ShieldHealer ? baiter : role;
 }

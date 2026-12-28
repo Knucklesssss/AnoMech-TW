@@ -11,33 +11,34 @@ public sealed class UcobP1SecondScenario : IScenario
 {
     public string Name => "第一個拘束器後（74%～44%）";
     public IPhase Phase => UcobZone.P1;
-    public IReadOnlyList<IScenarioAi> AiStrats => [new UcobP1SecondAi()];
+    public IReadOnlyList<IScenarioAi> AiStrats => UcobStrats.Menu(name => new UcobP1SecondAi(name));
     public void DrawSettings() => UcobP1SettingsWindow.Shared.Draw(orbs: true);
 
     private UcobP1Fight? fight;
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new UcobP1State(MultiplayerOverrides.Resolve(UcobP1SettingsWindow.Shared.Overrides), orbs: 1, tank: PartyRole.OffTank);
+        var state = new UcobP1State(MultiplayerOverrides.Resolve(UcobP1SettingsWindow.Shared.Overrides), orbs: 1,
+            tank: PartyRole.OffTank, strat: UcobStrats.Chosen(selectedAi));
         var p1 = fight = new UcobP1Fight(world, state);
         ScenarioAiRunner.Run(AiStrats, selectedAi, state, world);
 
         // The neurolink has just dropped where the opening ended, and the ST pulls the boss off it.
-        world.Events.Add(0f, () => p1.Begin(Arena.Marker1, UcobP1OpeningLayout.Home, Arena.Marker1));
+        world.Events.Add(0f, () => p1.Begin(Arena.Marker1, role => UcobP1OpeningLayout.Home(state, role), Arena.Marker1));
 
-        world.Events.Add(8.5f, p1.ShootFarthest);
-        world.Events.Add(9.7f, p1.ShootFarthest);
-        world.Events.Add(10.9f, p1.ShootFarthest);
-        world.Events.Add(12.1f, p1.ShootFarthest);
-        world.Events.Add(13.3f, p1.ShootFarthest);
+        world.Events.Add(8.5f, p1.ShootFar);
+        world.Events.Add(9.7f, p1.ShootFar);
+        world.Events.Add(10.9f, p1.ShootFar);
+        world.Events.Add(12.1f, p1.ShootFar);
+        world.Events.Add(13.3f, p1.ShootFar);
 
         world.Events.Add(14.3f, () => p1.CastGenerate(state.FirstOrbs));
 
-        world.Events.Add(20.6f, p1.ShootFarthest);
-        world.Events.Add(21.8f, p1.ShootFarthest);
-        world.Events.Add(23f, p1.ShootFarthest);
-        world.Events.Add(24.2f, p1.ShootFarthest);
-        world.Events.Add(25.4f, p1.ShootFarthest);
+        world.Events.Add(20.6f, p1.ShootFar);
+        world.Events.Add(21.8f, p1.ShootFar);
+        world.Events.Add(23f, p1.ShootFar);
+        world.Events.Add(24.2f, p1.ShootFar);
+        world.Events.Add(25.4f, p1.ShootFar);
 
         world.Events.Add(28.3f, p1.CastDeathSentence);
         world.Events.Add(32.3f, p1.ResolveDeathSentence);

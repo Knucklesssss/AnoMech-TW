@@ -14,4 +14,12 @@ public static class ChatOutput
             Type = XivChatType.SystemMessage,
             Message = new SeStringBuilder().AddText(text).Build(),
         });
+
+    public static void Say(string speaker, string text)
+        => Plugin.ChatGui.Print(new XivChatEntry
+        {
+            Type = XivChatType.NPCDialogueAnnouncements,
+            Name = speaker,
+            Message = text,
+        });
 }

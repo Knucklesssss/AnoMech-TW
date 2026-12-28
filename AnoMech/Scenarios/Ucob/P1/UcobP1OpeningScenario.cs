@@ -10,18 +10,18 @@ public sealed class UcobP1OpeningScenario : IScenario
 {
     public string Name => "開場（100%～74%）";
     public IPhase Phase => UcobZone.P1;
-    public IReadOnlyList<IScenarioAi> AiStrats => [new UcobP1OpeningAi()];
+    public IReadOnlyList<IScenarioAi> AiStrats => UcobStrats.Menu(name => new UcobP1OpeningAi(name));
     public void DrawSettings() => UcobP1SettingsWindow.Shared.Draw(fireball: true);
 
     private UcobP1Fight? fight;
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new UcobP1State(MultiplayerOverrides.Resolve(UcobP1SettingsWindow.Shared.Overrides));
+        var state = new UcobP1State(MultiplayerOverrides.Resolve(UcobP1SettingsWindow.Shared.Overrides), strat: UcobStrats.Chosen(selectedAi));
         var p1 = fight = new UcobP1Fight(world, state);
         ScenarioAiRunner.Run(AiStrats, selectedAi, state, world);
 
-        world.Events.Add(0f, () => p1.Begin(Layout.Boss, Layout.Home));
+        world.Events.Add(0f, () => p1.Begin(Layout.Boss, role => Layout.Home(state, role)));
         world.Events.Add(6.5f, p1.Plummet);
         world.Events.Add(10.5f, p1.MarkFireball);
         world.Events.Add(10.6f, p1.CastTwister);

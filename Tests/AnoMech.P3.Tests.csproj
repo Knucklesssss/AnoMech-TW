@@ -100,7 +100,7 @@
     <Compile Include="../AnoMech/Scenarios/IScenario.cs" Link="Production/IScenario.cs" />
     <Compile Include="../AnoMech/Scenarios/IZone.cs" Link="Production/IZone.cs" />
     <Compile Include="../AnoMech/Scenarios/IPhase.cs" Link="Production/IPhase.cs" />
-    <Compile Include="../AnoMech/Scenarios/Ucob/**/*.cs" Link="Production/%(Filename)%(Extension)" />
+    <Compile Include="../AnoMech/Scenarios/Ucob/**/*.cs" Exclude="../AnoMech/Scenarios/Ucob/UcobCooldowns.cs" Link="Production/%(Filename)%(Extension)" />
     <Compile Include="../AnoMech/Core/Game/Geometry/*.cs" Link="Production/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>

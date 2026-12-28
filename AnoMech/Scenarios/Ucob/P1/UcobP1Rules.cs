@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using static AnoMech.Scenarios.Ucob.UcobRules;
 
 namespace AnoMech.Scenarios.Ucob.P1;
 
@@ -24,13 +25,6 @@ public static class UcobP1Rules
     // UNVERIFIED: long enough to cover the plummet after the tank swap.
     public const float SlashingDownSeconds = 15f;
 
-    // Seconds from a Liquid Hell shot; the last is timed off a clear video on the TC client.
-    public const float HellAppears = 1.3f;
-    public const float HellBurns = 1.8f;
-    public const float HellGone = 13.3f;
-    public const float HellRadius = 6f;
-    public const float HellAvoidRadius = 6.5f;
-
     // The orb's wait counts from the start of Generate. Wait and speed are timed off the same video.
     public const float OrbWait = 4.8f;
     public const float OrbSpeed = 5.5f;
@@ -38,20 +32,14 @@ public static class UcobP1Rules
     public const float OrbBlastRadius = 8f;
     public const float NeurolinkRadius = 2f;
     public const float HypersensitivitySeconds = 16f;
+    // UNVERIFIED: the guides say 15y, which leaves out her hitbox (3.96).
+    public const float FarHellDistance = 18f;
 
     public static List<int> PlummetVictims(Vector2?[] positions, Vector2 boss, Vector2 aim, bool[] slashingDown)
     {
-        var direction = Vector2.Normalize(aim - boss);
-        return Living(positions)
+        return InCone(positions, boss, Vector2.Normalize(aim - boss), PlummetRange, PlummetHalfAngle)
             .Where(i => !((PartyRole)i).IsTank() || slashingDown[i])
-            .Where(i => InCone(positions[i]!.Value - boss, direction))
             .ToList();
-    }
-
-    private static bool InCone(Vector2 offset, Vector2 direction)
-    {
-        var distance = offset.Length();
-        return distance <= PlummetRange && Vector2.Dot(offset, direction) >= distance * MathF.Cos(PlummetHalfAngle);
     }
 
     public static List<int> FireballVictims(Vector2?[] positions, int target)
@@ -61,8 +49,10 @@ public static class UcobP1Rules
         return sharers.Count >= FireballSharers ? [] : sharers;
     }
 
-    public static PartyRole FireballSitOut(PartyRole baiter, PartyRole target)
+    // The far baiter, or whoever each guide sends out in place of a marked one.
+    public static PartyRole FireballSitOut(PartyRole baiter, PartyRole target, UcobStrat strat = UcobStrat.Minto)
         => target != baiter ? baiter
+            : strat == UcobStrat.Tuuf && baiter != PartyRole.CasterDps ? PartyRole.CasterDps
             : baiter == PartyRole.PhysRangedDps ? PartyRole.ShieldHealer
             : PartyRole.PhysRangedDps;
 
@@ -75,10 +65,10 @@ public static class UcobP1Rules
     public static List<int> TwisterBlown(Vector2?[] positions, Vector2 twister, int victim)
         => Within(positions, twister, TwisterBlastRadius).Where(i => i != victim).ToList();
 
-    public static int FarthestFrom(Vector2?[] positions, Vector2 boss)
-        => Living(positions).OrderByDescending(i => Vector2.Distance(positions[i]!.Value, boss)).DefaultIfEmpty(-1).First();
-
-    public static List<int> HellVictims(Vector2?[] positions, Vector2 puddle) => Within(positions, puddle, HellRadius);
+    // The first of the draw who stands far off; with nobody out there, the first of the draw.
+    public static int FarHellTarget(IEnumerable<int> order, Vector2?[] positions, Vector2 boss)
+        => order.Where(i => positions[i] != null)
+            .OrderByDescending(i => Vector2.Distance(positions[i]!.Value, boss) > FarHellDistance).DefaultIfEmpty(-1).First();
 
     public static int OrbTouchedBy(Vector2?[] positions, Vector2 orb)
         => Within(positions, orb, OrbReach).OrderBy(i => Vector2.Distance(positions[i]!.Value, orb)).DefaultIfEmpty(-1).First();
@@ -89,10 +79,4 @@ public static class UcobP1Rules
     // Whoever sets the orb off survives it, unless the last orb's debuff is still on them.
     public static List<int> OrbVictims(Vector2?[] positions, Vector2 orb, int touchedBy, bool hypersensitive)
         => Within(positions, orb, OrbBlastRadius).Where(i => i != touchedBy || hypersensitive).ToList();
-
-    private static List<int> Within(Vector2?[] positions, Vector2 center, float radius)
-        => Living(positions).Where(i => Vector2.Distance(positions[i]!.Value, center) <= radius).ToList();
-
-    private static IEnumerable<int> Living(Vector2?[] positions)
-        => Enumerable.Range(0, positions.Length).Where(i => positions[i] != null);
 }

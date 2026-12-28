@@ -9,6 +9,10 @@ public sealed class UcobZone : IZone
 {
     public static readonly UcobZone Instance = new();
     public static readonly Phase P1 = new(Instance, "P1", null, 0);
+    public static readonly Phase P2 = new(Instance, "P2", null, 0);
+    public static readonly Phase P3 = new(Instance, "P3", null, 0);
+    public static readonly Phase P4 = new(Instance, "P4", null, 0);
+    public static readonly Phase P5 = new(Instance, "P5", 32, 499);
 
     private string? cachedName;
     public string Name => cachedName ??= DutyName.ForTerritory(TerritoryId) ?? "The Unending Coil of Bahamut (Ultimate)";
@@ -19,7 +23,7 @@ public sealed class UcobZone : IZone
     public bool ThirdHealer => true;
 
     public IReadOnlyList<WaymarkLayout> WaymarkPresets { get; } =
-        [new WaymarkLayout("攻略標點", UcobConstants.GuideWaymarks)];
+        [new WaymarkLayout("minto 標點", UcobConstants.GuideWaymarks), new WaymarkLayout("tuuf 標點", UcobConstants.TuufWaymarks)];
 
     public void Run(SimWorld world) => world.EnforceArenaBoundary(UcobConstants.ArenaRadius);
 }

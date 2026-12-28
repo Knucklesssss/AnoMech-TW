@@ -6,11 +6,10 @@ using AnoMech.Scenarios.Ucob;
 using AnoMech.Scenarios.Ucob.P1;
 using static AnoMech.Scenarios.Ucob.P1.UcobP1Arena;
 using static AnoMech.Scenarios.Ucob.P1.UcobP1Rules;
+using static UcobSim;
 
 internal static class UcobP1Checks
 {
-    private const float ArenaRadius = 22f;
-    private static readonly PartyRole[] Roles = Enum.GetValues<PartyRole>();
     private static readonly PartyRole[] NonTanks = Roles.Where(r => !r.IsTank()).ToArray();
     private static readonly PartyRole[] Dps = [PartyRole.MeleeDpsA, PartyRole.MeleeDpsB, PartyRole.PhysRangedDps];
 
@@ -33,16 +32,17 @@ internal static class UcobP1Checks
 
     private static void CheckEveryPick(float fps)
     {
-        foreach (var baiter in NonTanks)
-        {
-            foreach (var fireball in NonTanks) CheckOpening(baiter, fireball, fps);
-            foreach (var orb in Dps)
+        foreach (var strat in Strats)
+            foreach (var baiter in NonTanks)
             {
-                CheckSecond(baiter, orb, fps);
-                foreach (var fireball in NonTanks)
-                    foreach (var hell in Roles.Skip(1)) CheckThird(baiter, orb, fireball, hell, fps);
+                foreach (var fireball in NonTanks) CheckOpening(strat, baiter, fireball, fps);
+                foreach (var orb in Dps)
+                {
+                    CheckSecond(strat, baiter, orb, fps);
+                    foreach (var fireball in NonTanks)
+                        foreach (var hell in Roles.Skip(1)) CheckThird(strat, baiter, orb, fireball, hell, fps);
+                }
             }
-        }
     }
 
     private static void CheckPlummet()
@@ -68,6 +68,7 @@ internal static class UcobP1Checks
         Check(FireballSitOut(PartyRole.ShieldHealer, PartyRole.MeleeDpsA) == PartyRole.ShieldHealer, "The baiter sits out.");
         Check(FireballSitOut(PartyRole.ShieldHealer, PartyRole.ShieldHealer) == PartyRole.PhysRangedDps, "D3 sits out for a marked baiter.");
         Check(FireballSitOut(PartyRole.PhysRangedDps, PartyRole.PhysRangedDps) == PartyRole.ShieldHealer, "H2 sits out for D3 when D3 baits and is marked.");
+        Check(FireballSitOut(PartyRole.PhysRangedDps, PartyRole.PhysRangedDps, UcobStrat.Tuuf) == PartyRole.CasterDps, "tuuf sends D4 out, whom H3 stands in for.");
     }
 
     private static void CheckTwisters()
@@ -81,10 +82,13 @@ internal static class UcobP1Checks
 
     private static void CheckLiquidHell()
     {
-        var at = Positions((0, new Vector2(0, -5)), (2, new Vector2(14, 0)), (3, new Vector2(0, 15)));
-        Check(FarthestFrom(at, Vector2.Zero) == 3, "Liquid Hell is baited by whoever stands farthest from the boss.");
-        Check(FarthestFrom(new Vector2?[8], Vector2.Zero) == -1, "Nobody left means no shot.");
-        Check(HellVictims(at, new Vector2(0, 9.1f)).SequenceEqual([3]), "A puddle burns within 6 yalms.");
+        var at = Positions((0, new Vector2(0, -5)), (2, new Vector2(18.5f, 0)), (3, new Vector2(0, 19)), (4, new Vector2(17.5f, 0)));
+        Check(FarHellTarget([4, 2, 3, 0], at, Vector2.Zero) == 2 && FarHellTarget([3, 4, 2, 0], at, Vector2.Zero) == 3,
+            "Liquid Hell comes for anyone who stands far enough from the boss, not for the farthest.");
+        (at[2], at[3]) = (null, null);
+        Check(FarHellTarget([7, 0, 4], at, Vector2.Zero) == 0, "With nobody far off it comes for anyone at all.");
+        Check(FarHellTarget([0, 1, 2], new Vector2?[8], Vector2.Zero) == -1, "Nobody left means no shot.");
+        Check(UcobRules.Within(Positions((3, new Vector2(0, 15))), new Vector2(0, 9.1f), UcobPuddleKind.LiquidHell.Radius).SequenceEqual([3]), "A puddle burns within 6 yalms.");
     }
 
     private static void CheckOrbs()
@@ -99,7 +103,8 @@ internal static class UcobP1Checks
     private static void CheckState()
     {
         var plain = new UcobP1State(new UcobP1StateOverrides());
-        Check(plain.FarBaiter == PartyRole.ShieldHealer, "The far baiter defaults to H2.");
+        Check(plain.FarBaiter == PartyRole.ShieldHealer && new UcobP1State(new UcobP1StateOverrides(), strat: UcobStrat.Tuuf).FarBaiter == PartyRole.PhysRangedDps,
+            "The far baiter is H2 for minto and D3 for tuuf unless someone is chosen.");
         Check(plain.TwisterOrder.Order().SequenceEqual(Enumerable.Range(0, 8)), "The twister draw holds every slot once.");
         for (var i = 0; i < 200; i++)
         {
@@ -107,11 +112,13 @@ internal static class UcobP1Checks
             Check(!drawn.FireballTarget.IsTank(), "The fireball never marks a tank.");
             Check(drawn.FirstOrbs.Concat(drawn.SecondOrbs).All(Dps.Contains) && drawn.FirstOrbs.Distinct().Count() == 2 && drawn.SecondOrbs.Distinct().Count() == 2,
                 "Orbs mark two different players out of D1, D2 and D3, never H3.");
-            Check(drawn.HellTarget != PartyRole.MainTank && !drawn.FirstOrbs.Contains(drawn.HellTarget), "The fire follows neither the boss's tank nor an orb target.");
+            Check(drawn.HellTarget != PartyRole.MainTank, "The fire never follows the boss's tank.");
             var picked = new UcobP1State(new UcobP1StateOverrides { OrbTarget = PartyRole.MeleeDpsB, HellTarget = PartyRole.MeleeDpsA }, orbs: 2);
             Check(picked.FirstOrbs.Contains(PartyRole.MeleeDpsB) && picked.SecondOrbs.Contains(PartyRole.MeleeDpsB) && picked.HellTarget == PartyRole.MeleeDpsA,
-                "A chosen orb target takes one in both rounds, and the draw leaves a chosen fire target free.");
+                "A chosen orb target takes one in both rounds, and a chosen fire target gets the fire.");
         }
+        Check(new UcobP1State(new UcobP1StateOverrides { OrbTarget = PartyRole.MeleeDpsA, HellTarget = PartyRole.MeleeDpsA }, orbs: 2) is { HellTarget: PartyRole.MeleeDpsA } both
+            && both.FirstOrbs.Contains(PartyRole.MeleeDpsA), "The fire may follow someone with an orb.");
         var set = new UcobP1State(new UcobP1StateOverrides { FarBaiter = PartyRole.PhysRangedDps, FireballTarget = PartyRole.CasterDps });
         Check(set is { FarBaiter: PartyRole.PhysRangedDps, FireballTarget: PartyRole.CasterDps }, "Overrides are honoured.");
         var bad = new UcobP1State(new UcobP1StateOverrides { FarBaiter = PartyRole.MainTank, FireballTarget = PartyRole.OffTank, OrbTarget = PartyRole.CasterDps }, orbs: 1);
@@ -126,38 +133,41 @@ internal static class UcobP1Checks
     {
         Choose(PartyRole.ShieldHealer);
         Check(Play(new UcobP1OpeningScenario(), 16f, 60f, ai: null).Deaths.Contains("踩到旋風"), "Standing still is caught by the twisters.");
-        Check(Play(new UcobP1SecondScenario(), 40f, 60f, ai: null).Deaths.Contains("黑球在拘束裝置外爆炸"), "Standing still wipes to the orb.");
+        // Some draws have the fire burn everybody before there is an orb.
+        Check(Enumerable.Range(0, 50).Any(_ => Play(new UcobP1SecondScenario(), 40f, 60f, ai: null).Deaths.Contains("黑球在拘束裝置外爆炸")),
+            "Standing still wipes to the orb.");
         Check(Play(new UcobP1ThirdScenario(), 12f, 60f, ai: null).Deaths.Contains("站在液體地獄的火圈裡"), "Standing still burns in Liquid Hell.");
     }
 
-    private static void CheckOpening(PartyRole baiter, PartyRole fireball, float fps)
+    private static void CheckOpening(UcobStrat strat, PartyRole baiter, PartyRole fireball, float fps)
     {
-        var name = $"opening, baiter {baiter}, fireball {fireball}, {fps} fps";
+        var name = $"{strat} opening, baiter {baiter}, fireball {fireball}, {fps} fps";
         Choose(baiter, fireball);
         PartyRole[] sharers = [];
-        Play(new UcobP1OpeningScenario(), 30f, fps, 0, name, (15.8f, world => sharers = Around(world, fireball)));
-        Check(sharers.Length == 5 && !sharers.Contains(FireballSitOut(baiter, fireball)), $"{name}: the tanks and the sit-out stay out of the fireball.");
+        Play(new UcobP1OpeningScenario(), 30f, fps, (int)strat, name, (15.8f, world => sharers = Around(world, fireball)));
+        Check(sharers.Length == 5 && !sharers.Contains(FireballSitOut(baiter, fireball, strat)), $"{name}: the tanks and the sit-out stay out of the fireball.");
     }
 
-    private static void CheckSecond(PartyRole baiter, PartyRole orb, float fps)
+    private static void CheckSecond(UcobStrat strat, PartyRole baiter, PartyRole orb, float fps)
     {
-        var name = $"74%, baiter {baiter}, orb {orb}, {fps} fps";
+        var name = $"{strat} 74%, baiter {baiter}, orb {orb}, {fps} fps";
         Choose(baiter, orb: orb);
-        var run = Play(new UcobP1SecondScenario(), 52f, fps, 0, name, (8f, world => BossOn(world, Marker2, name)), (47f, world => BossOn(world, Marker2, name)));
+        var run = Play(new UcobP1SecondScenario(), 52f, fps, (int)strat, name, (8f, world => BossOn(world, Marker2, name)), (47f, world => BossOn(world, Marker2, name)));
         Check(run.Count(UcobConstants.ActionId.Hatch) == 2, $"{name}: both orbs burst.");
         Check(run.Hell.Count == 10 && run.Hell.All(OnTheFence), $"{name}: ten puddles, all baited along the fence.");
     }
 
-    private static void CheckThird(PartyRole baiter, PartyRole orb, PartyRole fireball, PartyRole hell, float fps)
+    private static void CheckThird(UcobStrat strat, PartyRole baiter, PartyRole orb, PartyRole fireball, PartyRole hell, float fps)
     {
-        var name = $"44%, baiter {baiter}, orb {orb}, fireball {fireball}, fire on {hell}, {fps} fps";
+        var name = $"{strat} 44%, baiter {baiter}, orb {orb}, fireball {fireball}, fire on {hell}, {fps} fps";
         Choose(baiter, fireball, orb, hell);
         PartyRole[] sharers = [];
-        var run = Play(new UcobP1ThirdScenario(), 58f, fps, 0, name,
+        var run = Play(new UcobP1ThirdScenario(), 58f, fps, (int)strat, name,
             (8f, world => BossOn(world, Marker3, name)), (27.4f, world => sharers = Around(world, fireball)), (53f, world => BossOn(world, Marker3, name)));
         Check(run.Count(UcobConstants.ActionId.Hatch) == 4, $"{name}: all four orbs burst.");
         Check(run.Hell.Count == 10 && run.Hell.Take(5).All(OnTheFence), $"{name}: the baited puddles stay on the fence.");
-        Check(sharers.Count(r => !r.IsTank()) is 5 or 6, $"{name}: {sharers.Length} share the fireball.");
+        Check(strat == UcobStrat.Tuuf ? sharers.Length >= 6 && sharers.Contains(hell) == (hell == fireball) : sharers.Count(r => !r.IsTank()) is 5 or 6,
+            $"{name}: {string.Join(", ", sharers)} share the fireball.");
     }
 
     private static void Choose(PartyRole baiter, PartyRole? fireball = null, PartyRole? orb = null, PartyRole? hell = null)
@@ -173,50 +183,7 @@ internal static class UcobP1Checks
 
     private static void BossOn(SimWorld world, Vector2 marker, string name)
     {
-        var off = Vector2.Distance(Flat(world.Enemies[0].Position), marker);
+        var off = Vector2.Distance(Flat(world.Enemies.First(e => e.BNpcBaseId == UcobConstants.BNpcBaseId.Twintania).Position), marker);
         Check(off < 1.5f, $"{name}: the boss is {off:F1} yalms off its marker at {world.Elapsed:F1}.");
-    }
-
-    private sealed record Played(SimWorld World, string[] Deaths)
-    {
-        public int Count(uint action) => World.Casts.Count(c => c.ActionId == action);
-        public List<Vector2> Hell => World.EventObjects.Where(o => o.EObjId == UcobConstants.EObjId.LiquidHell).Select(o => Flat(o.Position)).ToList();
-    }
-
-    // Runs the shipped scenario from start to end. Given a name, nobody may die or leave the arena.
-    private static Played Play(IScenario scenario, float end, float fps, int? ai, string? name = null, params (float At, Action<SimWorld> Look)[] looks)
-    {
-        var world = new SimWorld { ArenaRadius = ArenaRadius };
-        foreach (var member in world.Party.ActiveMembers()) member.SimulateMovement = true;
-        scenario.Run(world, ai);
-        foreach (var (at, look) in looks) world.Events.Add(at, () => look(world));
-        var dt = 1f / fps;
-        while (world.Elapsed < end)
-        {
-            world.Tick(dt);
-            scenario.Tick(dt, world.Elapsed);
-            if (name == null) continue;
-            foreach (var role in Roles)
-            {
-                var member = world.Party.Get(role)!;
-                Check(member.IsAlive(), $"{name}: {role} died at {world.Elapsed:F2}: {member.DeathCause} at {Flat(member.Position)}");
-                Check(Flat(member.Position).Length() < ArenaRadius - 0.4f, $"{name}: {role} left the arena at {world.Elapsed:F2}.");
-            }
-        }
-        return new Played(world, Roles.Select(r => world.Party.Get(r)!.DeathCause).OfType<string>().ToArray());
-    }
-
-    private static Vector2 Flat(Vector3 v) => new(v.X, v.Z);
-
-    private static Vector2?[] Positions(params (int Role, Vector2 At)[] alive)
-    {
-        var positions = new Vector2?[8];
-        foreach (var (role, at) in alive) positions[role] = at;
-        return positions;
-    }
-
-    private static void Check(bool value, string message)
-    {
-        if (!value) throw new Exception(message);
     }
 }

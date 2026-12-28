@@ -283,6 +283,22 @@ public sealed unsafe class SimEnemy : SimNpc
         }
     }
 
+    // Says an NpcYell line. The bubble is the character's own: its update opens it from state 2 and closes
+    // it when the timer runs out. The chat line goes out as well, as it does in the real fight.
+    public void Yell(uint npcYellId)
+    {
+        const float BubbleSeconds = 5f;
+        const BalloonState OpensNextUpdate = (BalloonState)2;
+        var chara = BattleCharaPtr;
+        if (chara == null || !Plugin.DataManager.GetExcelSheet<NpcYell>().TryGetRow(npcYellId, out var yell)) return;
+        chara->Balloon.Text.SetString(yell.Text.Data.Span);
+        chara->Balloon.PlayTimer = BubbleSeconds;
+        chara->Balloon.Type = BalloonType.Timer;
+        chara->Balloon.UnkBool = 0;
+        chara->Balloon.State = OpensNextUpdate;
+        ChatOutput.Say(DisplayName, yell.Text.ExtractText().Replace("\n", ""));
+    }
+
     public void SetVisible(bool visible) => desiredVisible = visible;
 
     public void Follow(SimCharacter? target = null, float speed = 6f, float? stopDistance = null) => Movement.Follow(target, speed, stopDistance);

@@ -12,27 +12,28 @@ public sealed class UcobP1ThirdScenario : IScenario
 {
     public string Name => "第二個拘束器後（44%～0%）";
     public IPhase Phase => UcobZone.P1;
-    public IReadOnlyList<IScenarioAi> AiStrats => [new UcobP1ThirdAi()];
+    public IReadOnlyList<IScenarioAi> AiStrats => UcobStrats.Menu(name => new UcobP1ThirdAi(name));
     public void DrawSettings() => UcobP1SettingsWindow.Shared.Draw(fireball: true, orbs: true, hell: true);
 
     private UcobP1Fight? fight;
 
     public void Run(SimWorld world, int? selectedAi)
     {
-        var state = new UcobP1State(MultiplayerOverrides.Resolve(UcobP1SettingsWindow.Shared.Overrides), orbs: 2);
+        var state = new UcobP1State(MultiplayerOverrides.Resolve(UcobP1SettingsWindow.Shared.Overrides), orbs: 2,
+            strat: UcobStrats.Chosen(selectedAi));
         var p1 = fight = new UcobP1Fight(world, state);
         ScenarioAiRunner.Run(AiStrats, selectedAi, state, world);
 
         // The second neurolink has just dropped on marker 2, and the MT pulls the boss off it.
         world.Events.Add(0f, () => p1.Begin(Arena.Marker2,
-            role => role == state.FarBaiter ? Arena.Edge(Before.SecondTo) : Before.Home(role, state.FarBaiter),
+            role => role == state.FarBaiter ? Arena.Edge(Before.SecondTo) : Before.Home(state, role),
             Arena.Marker1, Arena.Marker2));
 
-        world.Events.Add(8.4f, p1.ShootFarthest);
-        world.Events.Add(9.6f, p1.ShootFarthest);
-        world.Events.Add(10.8f, p1.ShootFarthest);
-        world.Events.Add(12f, p1.ShootFarthest);
-        world.Events.Add(13.2f, p1.ShootFarthest);
+        world.Events.Add(8.4f, p1.ShootFar);
+        world.Events.Add(9.6f, p1.ShootFar);
+        world.Events.Add(10.8f, p1.ShootFar);
+        world.Events.Add(12f, p1.ShootFar);
+        world.Events.Add(13.2f, p1.ShootFar);
 
         world.Events.Add(14.2f, () => p1.CastGenerate(state.FirstOrbs));
 
