@@ -53,9 +53,14 @@ internal static class MeleeCombatChecks
         Check(!meditation.CanUse(36942, false, false, true, checkTiming: false), "Meditation needs fewer than 5 chakra.");
         Check(meditation.CanUse(3547, true, true, true, checkTiming: false) && !meditation.CanUse(3547, true, true, false, checkTiming: false),
             "The Forbidden Chakra needs 5 chakra and combat.");
+        meditation.CanUse(65, false, false, false);
+        Check(meditation.Adjust(36940) == 36942 && meditation.Adjust(36941) == 36943, "Meditation must stay itself out of combat, even at 5 chakra.");
+        meditation.CanUse(65, false, false, true);
+        foreach (var (meditate, attack) in new (uint, uint)[] { (36940, 3547), (36942, 3547), (36941, 16474), (36943, 16474) })
+            Check(meditation.Adjust(meditate) == attack && meditation.IsHighlighted(meditate), $"{meditate} must turn into {attack} at 5 chakra in combat.");
         meditation.Advance(0.6);
-        Hit(meditation, 3547);
-        Check(meditation.Chakra == 0, "The Forbidden Chakra must spend 5 chakra.");
+        Hit(meditation, 36940);
+        Check(meditation.Chakra == 0 && meditation.Adjust(36940) == 36942, "The Forbidden Chakra must spend 5 chakra and give Meditation back.");
         meditation.Advance(1);
         Check(meditation.TryUse(36942, false, false, true) == null && meditation.Chakra == 1, "Meditation in combat must give 1 chakra.");
 
@@ -101,7 +106,8 @@ internal static class MeleeCombatChecks
         Check(!earth.CanUse(36944, false, false, true, checkTiming: false), "Earth's Reply needs Earth's Rumination Ready.");
         earth.TryUse(7394, false, false, true);
         earth.Advance(0.6);
-        Check(earth.TryUse(36944, false, false, true) == null && !earth.CanUse(36944, false, false, true, checkTiming: false),
+        Check(earth.Adjust(7394) == 36944, "Riddle of Earth must turn into Earth's Reply.");
+        Check(earth.TryUse(7394, false, false, true) == null && !earth.CanUse(36944, false, false, true, checkTiming: false) && earth.Adjust(7394) == 7394,
             "Riddle of Earth must ready Earth's Reply once.");
 
         var wind = new MonkCombat();
@@ -161,12 +167,15 @@ internal static class MeleeCombatChecks
               && dive.CanUse(16480, true, true, true, checkTiming: false),
             "Trait 163 must turn the Geirskogul buff straight into Life of the Dragon plus Nastrond Ready.");
         dive.Advance(2);
-        Check(dive.TryUse(7400, true, true, true) is { IsAoe: true } && !dive.CanUse(7400, true, true, true, checkTiming: false),
-            "Nastrond must spend Nastrond Ready.");
+        Check(dive.TryUse(3555, true, true, true) is { ActionId: 7400, IsAoe: true } && dive.Adjust(3555) == 3555,
+            "Geirskogul must turn into Nastrond, once.");
 
         var jump = new DragoonCombat();
         Check(jump.TryUse(92, true, true, true) is { ActionId: 16478 }, "Jump must resolve as High Jump.");
         Check(jump.CanUse(7399, true, true, true, checkTiming: false), "High Jump must ready Mirage Dive.");
+        jump.Advance(1);
+        Check(jump.Adjust(16478) == 7399 && jump.TryUse(92, true, true, true) is { ActionId: 7399 } && jump.Adjust(92) == 16478,
+            "High Jump must turn into Mirage Dive, once.");
         jump.Advance(1);
         Check(jump.TryUse(94, false, false, true) == null && jump.TakeMove() == new JobMove(JobMoveKind.Backward, 15, false),
             "Elusive Jump must request a 15 y backward move.");

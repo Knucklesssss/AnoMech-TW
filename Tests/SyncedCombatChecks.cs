@@ -12,6 +12,7 @@ internal static class SyncedCombatChecks
         Check(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
         Tanks();
         Midare();
+        Buttons();
         Contracts();
         Check(JobCombatRegistry.Find(21, 80) == null, "Only 70 and 90 are supported.");
         Check(JobCombatRegistry.Find(21, 90)!.CreateRules(2.5) is WarriorCombat, "Level 90 must keep its own rules.");
@@ -97,6 +98,29 @@ internal static class SyncedCombatChecks
         }
         Check(samurai.Adjust(7867) == 7487 && samurai.BeginCast(7867, true, true, true) && samurai.CastingAction == 7487,
             "Three Sen must open Midare Setsugekka.");
+    }
+
+    // What a button turns into has to be the level-70 action too, and nothing at all when that comes later.
+    private static void Buttons()
+    {
+        var monk = JobCombatRegistry.Find(20, 70)!.CreateRules(2.5);
+        monk.TryUse(36940, false, false, false);
+        monk.Advance(1);
+        Check(!monk.CanUse(36941, true, true, false) && monk.Adjust(36940) == 36942, "Five chakra before the pull must wait for combat.");
+        monk.CanUse(65, false, false, true);
+        Check(monk.Adjust(36941) == 25763, "At 70 the area chakra button must turn into Howling Fist.");
+        Check(monk.TryUse(36940, true, true, true) is { ActionId: 3547 } && monk.Adjust(36940) == 36942,
+            "At 70 the chakra button must land The Forbidden Chakra, then be Meditation again.");
+        monk.TryUse(7394, false, false, true);
+        Check(monk.Adjust(7394) == 7394, "Earth's Reply is not learned at 70.");
+        var dragoon = JobCombatRegistry.Find(22, 70)!.CreateRules(2.5);
+        foreach (var (first, then) in new (uint, uint)[] { (92, 7399), (3555, 7400) })
+        {
+            Check(dragoon.TryUse(first, true, true, true) is { } a && a.ActionId == first, $"Dragoon must land {first} at 70.");
+            dragoon.Advance(1);
+            Check(dragoon.TryUse(first, true, true, true) is { } b && b.ActionId == then && dragoon.Adjust(first) == first, $"{first} must turn into {then}, once.");
+            dragoon.Advance(1);
+        }
     }
 
     private static void Contracts()

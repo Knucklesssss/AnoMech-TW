@@ -16,7 +16,7 @@ public sealed class MonkCombat : MeleeCombatBase
     private int chakra;
     private bool lunar, solar;
     private int opoFury, raptorFury, coeurlFury;
-    // Meditation reads combat inside ApplyJob, which has no combat flag; CanUse always runs right before it.
+    // Meditation and its button read combat where no flag is passed; CanUse runs right before the skill and every frame for the hotbar.
     private bool combat;
 
     public MonkCombat(double gcdSeconds = 2.5) : base(gcdSeconds) { }
@@ -47,8 +47,9 @@ public sealed class MonkCombat : MeleeCombatBase
         62 => 25767,
         25761 => 3547,
         25763 => 16474,
-        36940 => 36942,
-        36941 => 36943,
+        36940 or 36942 => combat && chakra >= 5 ? 3547u : 36942,
+        36941 or 36943 => combat && chakra >= 5 ? 16474u : 36943,
+        7394 => HasBuff(EarthsRuminationReady) ? 36944u : 7394,
         25764 => Blitz(),
         _ => actionId,
     };

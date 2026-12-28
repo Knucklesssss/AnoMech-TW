@@ -33,7 +33,8 @@ public sealed class DragoonCombat : MeleeCombatBase
     {
         84 => 25771,  // trait 437: 直刺 -> 蒼天刺
         88 => 25772,  // trait 437: 櫻花怒放 -> 櫻花繚亂
-        92 => 16478,  // trait 275: 跳躍 -> 高跳
+        92 or 16478 => HasBuff(DiveReady) ? 7399u : 16478,  // trait 275: 跳躍 -> 高跳
+        3555 => HasBuff(NastrondReady) ? 7400u : 3555,
         75 => HasBuff(DraconianFire) ? 16479u : 75,  // trait 247
         86 => HasBuff(DraconianFire) ? 25770u : 86,  // trait 435
         _ => actionId,
