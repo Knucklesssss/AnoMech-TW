@@ -2,6 +2,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
 
 // Replace only the live game's characters and effects; AI, assignment and scheduler
 // implementations are linked from production. Movement is optionally advanced at 6y/s,
@@ -15,7 +16,10 @@ namespace AnoMech.Core.SimObjects
         // 0 means no fence, so ArenaClamp leaves authored positions alone and the scenario
         // regression checks keep asserting the spots their strats actually author.
         public float ArenaRadius { get; set; }
-        public SimParty Party { get; } = new();
+        public SimParty Party { get; init; } = new();
+        public AnoMech.Core.Combat.LocalCombatSession? Combat => null;
+        internal AnoMech.Core.Combat.PracticeLimitBreakRuntime? LimitBreaks { get; set; }
+        public List<(float Time, PartyRole Role)> LimitBreakPresses { get; } = [];
         public EventScheduler Events { get; } = new();
         public float Elapsed { get; private set; }
         public List<SimEnemy> Enemies { get; } = [];
@@ -32,9 +36,10 @@ namespace AnoMech.Core.SimObjects
             return spawned;
         }
         public SimTether Tether(SimEnemy? a, SimCharacter? b, ushort id) => Tether((SimCharacter?)null, b, id);
-        public SimTether Tether(SimEnemy? a, PassableEnd b, ushort id)
+        // Only from the player to the enemy: a character draws one line, so of two that hang on a boss one is never seen.
+        public SimTether Tether(PassableEnd a, SimEnemy? b, ushort id)
         {
-            var tether = new SimTether(null, b.Initial, id, 0) { Anchor = a, HalfWidth = b.HalfWidth };
+            var tether = new SimTether(a.Initial, null, id, 0) { Anchor = b, HalfWidth = a.HalfWidth };
             Tethers.Add(tether);
             return tether;
         }
@@ -62,6 +67,7 @@ namespace AnoMech.Core.SimObjects
             Elapsed += dt;
             Events.Tick(dt);
             foreach (var member in Party.ActiveMembers()) member.TickMovement(dt, Obstacles);
+            Party.TakeNetworkPoses();
             foreach (var enemy in Enemies) enemy.TickFollow(dt);
             foreach (var tether in Tethers) tether.Pass(this);
         }
@@ -73,11 +79,17 @@ namespace AnoMech.Core.SimObjects
         public static PassableEnd Passable(SimCharacter? initial = null, float halfWidth = 0.5f) => new(initial, halfWidth);
     }
 
-    public sealed class SimParty
+    // Bots in every slot unless one is given to a player.
+    public sealed class SimParty(PartyRole? player = null)
     {
         public static SimParty Empty { get; } = new();
-        public PartyRole PlayerRole => PartyRole.MainTank;
-        private readonly SimCharacter[] members = Enumerable.Range(0, 8).Select(i => new SimCharacter { GameObjectId = (uint)(i + 1) }).ToArray();
+        public PartyRole PlayerRole { get; init; } = player ?? PartyRole.MainTank;
+        private readonly SimCharacter[] members = Enumerable.Range(0, 8)
+            .Select(i => (PartyRole)i == player ? new SimPlayer { GameObjectId = (uint)(i + 1) } : (SimCharacter)new SimPartyNpc { GameObjectId = (uint)(i + 1) }).ToArray();
+        public void TakeNetworkPoses()
+        {
+            foreach (var member in members) member.Position = member.NetworkPose ?? member.Position;
+        }
         public SimCharacter? Get(int role) => members[role];
         public SimCharacter? Get(PartyRole role) => Get((int)role);
         public const ushort InvulnStatusId = 409;
@@ -110,9 +122,14 @@ namespace AnoMech.Core.SimObjects
         public void Despawn() => Despawned = true;
     }
 
-    public sealed class SimCharacter : IPositioned, ISimPartyMember
+    public sealed class SimPlayer : SimCharacter;
+    public sealed class SimPartyNpc : SimCharacter;
+
+    public class SimCharacter : IPositioned, ISimPartyMember
     {
         public Vector3 Position { get; set; }
+        // Where another machine has it: replaces wherever this one would move it.
+        public Vector3? NetworkPose { get; set; }
         public float Rotation => 0f;
         public List<uint> Lockons { get; } = [];
         public void AttachLockonVfx(uint id, float duration = 0f, bool persistent = true) => Lockons.Add(id);
@@ -257,13 +274,13 @@ namespace AnoMech.Core.SimObjects
         // As PassableEnd: whoever stands on the line between the anchor and the holder takes it over.
         public void Pass(SimWorld world)
         {
-            if (!IsActive || Anchor == null || b is not { } holder || !holder.IsAlive()) return;
+            if (!IsActive || Anchor == null || a is not { } holder || !holder.IsAlive()) return;
             var line = Anchor.Position - holder.Position;
             var length = line.Length();
             if (length < 0.01f) return;
             line /= length;
-            b = world.Party.ActiveMembers()
-                .Where(c => c != holder && !world.Tethers.Any(t => t.IsActive && t.TetherId == TetherId && t.B == c))
+            a = world.Party.ActiveMembers()
+                .Where(c => c != holder && !world.Tethers.Any(t => t.IsActive && t.TetherId == TetherId && t.A == c))
                 .Select(c => (Member: c, Offset: c.Position - holder.Position))
                 .Where(c => Vector3.Dot(c.Offset, line) is var ahead && ahead >= 0.1f && ahead <= length
                     && (c.Offset - line * ahead).Length() <= HalfWidth)
@@ -282,35 +299,37 @@ namespace AnoMech.Core.SimObjects
     }
 }
 
-namespace AnoMech.Scenarios.Ucob
+namespace AnoMech.Core.Combat
 {
-    // Buttons cannot be pressed here: with the bots on, theirs simply work. As in PracticeLimitBreakRuntime,
-    // a step during the cast breaks it off.
-    public sealed class UcobCooldowns(UcobStage stage)
+    public sealed class LocalCombatSession
     {
-        // UNVERIFIED whether a tank's is cast at all: UCOB_LB sets how long it takes.
-        private static readonly float CastSeconds = float.TryParse(Environment.GetEnvironmentVariable("UCOB_LB"), out var seconds) ? seconds : 2.7f;
-        private float now, tankLbAt = float.NegativeInfinity;
-        private bool gauge, braced;
-        private (PartyRole Tank, Vector2 At, float Start)? cast;
-        public bool TankLbUp => now - tankLbAt < 8f;
-        public void Tick(float delta)
+        public bool Active => false;
+        public bool HasJobStatus(ushort id) => false;
+    }
+
+    // One bar for the whole party. A tank's limit break is instant: Cast100ms is 0 in the client's sheet.
+    internal sealed class PracticeLimitBreakRuntime(SimWorld world, Action<PartyRole, uint, Vector3?, SimCharacter?> onResolved) : IDisposable
+    {
+        public bool IsAvailable { get; private set; } = true;
+        public void Dispose() => IsAvailable = false;
+        public void TryStart(PartyRole role)
         {
-            now += delta;
-            if (cast is not { } pressed) return;
-            if (stage.At(pressed.Tank) is not { } at || Vector2.Distance(at, pressed.At) > 0.05f) cast = null;
-            else if (now >= pressed.Start + CastSeconds) (tankLbAt, cast) = (now, null);
+            if (!IsAvailable || !world.Party.Get(role).IsAlive()) return;
+            IsAvailable = false;
+            world.LimitBreakPresses.Add((world.Elapsed, role));
+            onResolved(role, 199, null, null);
         }
-        public void FillGauge() => gauge = true;
-        public void EmptyGauge() => gauge = false;
-        public void BotPressesTankLb(PartyRole tank, PartyRole? busy = null)
+    }
+}
+
+namespace AnoMech.Scenarios.Top.P6AlphaOmega
+{
+    internal static class TopP6FullAi
+    {
+        internal static void StartLimitBreak(SimWorld world, PartyRole role, Vector3? groundLocation)
         {
-            if (gauge && stage.At(tank) is { } at) cast = (tank, at, now);
-            gauge = false;
+            if (role != world.Party.PlayerRole && TopP6LimitBreakRules.AiMayPress(role)) world.LimitBreaks?.TryStart(role);
         }
-        public void TurnInvulnerable(PartyRole tank) => stage.World.Party.GiveInvuln(tank);
-        public void BotsBrace() => braced = true;
-        public bool Braced(PartyRole role) => braced;
     }
 }
 

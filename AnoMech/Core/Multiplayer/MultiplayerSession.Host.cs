@@ -4,9 +4,9 @@ using System.Linq;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Net;
+using AnoMech.Core.SimObjects;
 using AnoMech.Helpers;
 using AnoMech.Scenarios;
-using AnoMech.Scenarios.Top;
 using LiteNetLib;
 using LiteNetLib.Utils;
 using SimGame = AnoMech.Core.Game.Game;
@@ -29,7 +29,7 @@ internal sealed unsafe partial class MultiplayerSession
         reason = "";
         if (!scenario.SupportsMultiplayer) { reason = "此練習尚未支援多人極限技同步，請使用單人練習。"; return false; }
         if (Net.Host is null) { reason = "尚未建立房間。"; return false; }
-        if (scenario.Phase.Zone is not TopZone) { reason = "多人同步目前只支援絕歐米茄（P2～P6）。"; return false; }
+        if (!IsSynced(scenario)) { reason = "多人同步目前只支援絕歐米茄（P2～P6）與絕巴哈姆特（P1～P5）。"; return false; }
         if (StartBlocker() is { Length: > 0 } blocker) { reason = $"房主{blocker}。"; return false; }
         if (!game.World.Map.CanLoad(scenario.Phase.Zone.TerritoryId)) { reason = "房主目前在其他絕本的場地，請先按「離開」。"; return false; }
         if (hostLobby.Count <= 1) { reason = "尚無玩家加入。"; return false; }
@@ -339,9 +339,11 @@ internal sealed unsafe partial class MultiplayerSession
 
         var party = game.World.Party;
         var frame = new TickFrame { Tick = (uint)run.Tick };
+        var dead = 0;
         for (var slot = 0; slot < Wire.Slots; slot++)
         {
             if (party.Get(slot) is not { } member) continue;
+            if (!member.IsAlive()) dead |= 1 << slot;
             var pose = new NetPose(member.Position, member.Rotation);
             if (pose == run.LastSent[slot]) continue;
             frame.PoseMask |= (byte)(1 << slot);
@@ -381,7 +383,8 @@ internal sealed unsafe partial class MultiplayerSession
         }
         frame.ReleasedHumans = run.ReleasedHumans;
         run.ReleasedHumans = 0;
-        if (run.Tick % SyncIntervalTicks == 0) frame.Sync = CaptureSync();
+        if (run.Tick % SyncIntervalTicks == 0 || dead != run.LastDead) frame.Sync = CaptureSync();
+        run.LastDead = dead;
         run.Pending.Add(frame);
         run.Tick++;
     }

@@ -60,8 +60,8 @@ public sealed class UcobNael(UcobStage stage, Func<PartyRole> tank)
 
     public SimEnemy? Model { get; private set; }
     public Vector2 At => Model == null ? Vector2.Zero : Flat2(Model.Position);
-    // Set while a tank limit break swallows her hits.
-    public Func<bool> Shielded { get; set; } = () => false;
+    // Where a tank limit break swallows her hits, that decides.
+    public Action<IEnumerable<int>, string> Kill { get; init; } = stage.Kill;
 
     // At 0s, out of sight if she only comes in later: her model has to be there by her first move.
     public void Appear(Vector2 at, Vector2 facing, bool targetable = true, bool visible = true)
@@ -95,7 +95,7 @@ public sealed class UcobNael(UcobStage stage, Func<PartyRole> tank)
         else
             Model.Cast(ActionOf(move), targetLocation: move == UcobNaelMove.DalamudDive ? Flat3(onto) : null, castSeconds: 0f,
                 targetId: stage.Member(target)?.GameObjectId);
-        if (!Shielded()) stage.Kill(Victims(move, stage.Positions(), At, (int)target), causes[move]);
+        Kill(Victims(move, stage.Positions(), At, (int)target), causes[move]);
         if (move is UcobNaelMove.RavenDive or UcobNaelMove.DalamudDive)
             Model.SetPosition(new Placement(Flat3(onto), Facing(At, onto)));
     }

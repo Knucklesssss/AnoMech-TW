@@ -158,7 +158,7 @@ public sealed class UcobP2Dragons(UcobStage stage, UcobCooldowns cooldowns, Ucob
             foreach (var victim in InLane(positions, from, Vector2.Normalize(aims[dive] - from), Rules.LaneLength, Rules.LaneHalfWidth))
                 if (hit.Add(victim) && cooldowns.TankLbUp && !cooldowns.Braced((PartyRole)victim))
                     (stage.Member((PartyRole)victim) as ISimPartyMember)?.Knockback(UcobStage.Flat3(from), Rules.LaneKnockback);
-        if (!cooldowns.TankLbUp) stage.Kill(hit, dive == 2 && state.Strat == UcobStrat.Minto ? "小龍俯衝落地時沒有坦克極限技" : "被小龍俯衝撞到");
+        cooldowns.KillUnlessShielded(hit, dive == 2 && state.Strat == UcobStrat.Minto ? "小龍俯衝落地時沒有坦克極限技" : "被小龍俯衝撞到");
     }
 
     private void Shoot(UcobDragon dragon, uint action, PartyRole target)

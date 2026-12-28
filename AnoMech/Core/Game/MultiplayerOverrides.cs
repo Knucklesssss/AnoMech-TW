@@ -33,7 +33,11 @@ public static class MultiplayerOverrides
         {
             case MultiplayerRole.Host:
                 var sanitized = Sanitize(local);
-                MultiplayerContext.OverridePayload = Serialize(sanitized);
+                var payload = Serialize(sanitized);
+                // A scenario may read more than one window's settings: they travel as one list and are told apart by name.
+                MultiplayerContext.OverridePayload = MultiplayerContext.OverridePayload is { Length: > 0 } earlier
+                    ? [(byte)(earlier[0] + payload[0]), .. earlier[1..], .. payload[1..]]
+                    : payload;
                 return sanitized;
             case MultiplayerRole.Client:
                 return Deserialize<T>(MultiplayerContext.OverridePayload);

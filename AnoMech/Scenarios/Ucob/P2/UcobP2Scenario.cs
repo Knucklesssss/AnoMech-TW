@@ -210,8 +210,8 @@ public sealed class UcobP2Scenario(string name, float from) : IScenario
         if (from == ThirdQuote) p2.Dragons.Burn(state.IceOrder.Skip(12).Take(4), 53f);
     }
 
-    // Early enough for a cast to finish before the first hit, late enough to last through the third dive. The
-    // tank on the second dive is still running back then.
+    // Before the first hit, late enough to last through the third dive. The tank on the second dive is still
+    // running back then.
     private static void PressTankLb(UcobP2Fight p2, UcobP2State state, int? selectedAi)
     {
         if (selectedAi != null) p2.Cooldowns.BotPressesTankLb(state.Divers[1] == PartyRole.MainTank ? PartyRole.OffTank : PartyRole.MainTank);

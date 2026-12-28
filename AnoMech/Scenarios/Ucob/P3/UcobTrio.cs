@@ -222,7 +222,7 @@ public sealed class UcobTrio
         var alive = targets.Where(role => stage.At(role) != null).ToList();
         if (alive.Count == 0 || stage.At(alive[0]) is not { } at) return;
         CastOnEach(ActionId.MegaflareStack, alive.Take(1));
-        if (!Cooldowns.TankLbUp) stage.Kill(Rules.StackVictims(stage.Positions(), at, Rules.StackRadius, targets.Count), "百萬火光分攤人數不足");
+        Cooldowns.KillUnlessShielded(Rules.StackVictims(stage.Positions(), at, Rules.StackRadius, targets.Count), "百萬火光分攤人數不足");
     }
 
     public void MarkShakers(IEnumerable<PartyRole> targets) => Mark(LockonId.EarthShaker, targets);
@@ -245,7 +245,8 @@ public sealed class UcobTrio
     public void TetherWings(IEnumerable<PartyRole> targets)
     {
         foreach (var role in targets)
-            wings.Add(stage.World.Tether(bahamut, End.Passable(stage.Member(role)), TetherId.TempestWing));
+            // From the player, as a character draws one line only: of two that hang on Bahamut one is never seen.
+            wings.Add(stage.World.Tether(End.Passable(stage.Member(role)), bahamut, TetherId.TempestWing));
     }
 
     public void LandWings()
@@ -260,7 +261,7 @@ public sealed class UcobTrio
     }
 
     private PartyRole? Holder(SimTether wing)
-        => Enum.GetValues<PartyRole>().Where(role => ReferenceEquals(stage.Member(role), wing.B)).Select(role => (PartyRole?)role).FirstOrDefault();
+        => Enum.GetValues<PartyRole>().Where(role => ReferenceEquals(stage.Member(role), wing.A)).Select(role => (PartyRole?)role).FirstOrDefault();
 
     public void ShootHell(PartyRole target)
     {

@@ -45,7 +45,8 @@ internal static class UcobSim
         if (name != null) name += $" (seed {seed})";
         if (traced) Console.WriteLine($"== {name}");
         SimRandom.Reseed(seed, 0);
-        var world = new SimWorld { ArenaRadius = ArenaRadius };
+        // Nobody at the keyboard to press a tank's buttons.
+        var world = new SimWorld { ArenaRadius = ArenaRadius, Party = new SimParty { PlayerRole = PartyRole.MeleeDpsA } };
         foreach (var member in world.Party.ActiveMembers()) member.SimulateMovement = true;
         scenario.Run(world, ai);
         foreach (var (at, look) in looks) world.Events.Add(at, () => look(world));
@@ -70,7 +71,7 @@ internal static class UcobSim
             if (traced && (int)(world.Elapsed * 2) != (int)((world.Elapsed - dt) * 2))
                 Console.WriteLine($"{world.Elapsed:F1} " + string.Join(" ", Roles.Select(r => world.Party.Get(r)!).Select(m => $"{m.Position.X:F1},{m.Position.Z:F1}[{string.Join(",", m.Statuses)}]"))
                     + string.Concat(world.Enemies.Where(e => e.Targetable && !e.Despawned).Select(e => $" {e.BNpcBaseId:X}@{e.Position.X:F1},{e.Position.Z:F1}"))
-                    + string.Concat(world.Tethers.Where(t => t.IsActive).Select(t => $" >{Roles.FirstOrDefault(r => world.Party.Get(r) == t.B)}")));
+                    + string.Concat(world.Tethers.Where(t => t.IsActive).Select(t => $" >{Roles.FirstOrDefault(r => world.Party.Get(r) == (t.A ?? t.B))}")));
             for (; traced && shown < world.EventObjects.Count; shown++)
                 Console.WriteLine($"{world.Elapsed:F1} {world.EventObjects[shown].EObjId:X} at {Flat(world.EventObjects[shown].Position):F1}");
             if (name == null) continue;

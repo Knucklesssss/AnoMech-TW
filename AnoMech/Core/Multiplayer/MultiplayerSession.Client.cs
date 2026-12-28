@@ -98,7 +98,7 @@ internal sealed unsafe partial class MultiplayerSession
         var previousTimeScale = game.EventTimeScale;
         var previousGodMode = game.GodMode;
         var role = Array.IndexOf(start.SlotOwners, Net.Client.PlayerId);
-        if (start.ScenarioIndex >= game.Scenarios.Count || game.Scenarios[start.ScenarioIndex].Phase.Zone is not TopZone)
+        if (start.ScenarioIndex >= game.Scenarios.Count || !IsSynced(game.Scenarios[start.ScenarioIndex]))
             failure = "雙方插件的場景清單不同，請更新到同一版。";
         else if (role < 0)
             failure = "房主沒有為你分配職能。";

@@ -8,6 +8,8 @@ using AnoMech.Core.Net;
 using AnoMech.Core.SimObjects;
 using AnoMech.Helpers;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Top;
+using AnoMech.Scenarios.Ucob;
 using LiteNetLib;
 using SimGame = AnoMech.Core.Game.Game;
 using NativeGameObject = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
@@ -17,8 +19,8 @@ namespace AnoMech.Core.Multiplayer;
 // Host-authoritative multiplayer run. The host simulates the scenario at a fixed 60 Hz and sends
 // every tick's party poses, markers and AI-granted invulnerability. Clients replay the same ticks
 // with the same random seed about NetworkPlaybackDelay behind, so every mechanic resolves against
-// the host's positions and lands on the same result; a once-a-second state check reports any
-// divergence and applies the host's deaths.
+// the host's positions and lands on the same result; a state check, once a second and whenever
+// someone dies, reports any divergence and applies the host's deaths.
 internal sealed unsafe partial class MultiplayerSession : IDisposable
 {
     public const float Step = PlaybackClock.Step;
@@ -74,6 +76,7 @@ internal sealed unsafe partial class MultiplayerSession : IDisposable
         public bool LimitBreakDirty { get; set; }
         public string? PendingFailReason { get; set; }
         public byte ReleasedHumans { get; set; }
+        public int LastDead { get; set; }
         public List<TickFrame> Pending { get; } = [];
     }
 
@@ -163,6 +166,8 @@ internal sealed unsafe partial class MultiplayerSession : IDisposable
         if (clientRun is not null) EndClientRun(null, reset: false);
         Net.Dispose();
     }
+
+    private static bool IsSynced(IScenario scenario) => scenario.Phase.Zone is TopZone or UcobZone;
 
     private static string HolderName(byte role) =>
         role == LimitBreakArbiter.Nobody ? "nobody" : ((PartyRole)role).ToString();

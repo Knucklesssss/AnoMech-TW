@@ -29,7 +29,7 @@ public sealed class UcobP2Fight
         hypernova = new UcobPuddles(stage, UcobPuddleKind.Hypernova);
         Cooldowns = new UcobCooldowns(stage);
         Dragons = new UcobP2Dragons(stage, Cooldowns, state);
-        Nael = new UcobNael(stage, () => state.CurrentTank) { Shielded = () => Cooldowns.TankLbUp };
+        Nael = new UcobNael(stage, () => state.CurrentTank) { Kill = Cooldowns.KillUnlessShielded };
     }
 
     // Run at 0s, not in the scenario's Run: entering the zone teleports the player to the spawn point after it.
@@ -127,7 +127,7 @@ public sealed class UcobP2Fight
     public void CalamitousBlaze()
     {
         stage.CastFrom(Vector2.Zero, UcobP2Layout.Three, ActionId.CalamitousBlaze);
-        if (!Cooldowns.TankLbUp) stage.Kill(Living(stage.Positions()), "靈災之焰落下時沒有坦克極限技");
+        Cooldowns.KillUnlessShielded(Living(stage.Positions()), "靈災之焰落下時沒有坦克極限技");
     }
 
     public void BahamutLands()

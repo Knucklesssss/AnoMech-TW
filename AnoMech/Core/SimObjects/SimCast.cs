@@ -46,7 +46,12 @@ public sealed unsafe class SimCast : ISimObject
     // reading those fields back. Enemy casts stay driven by the native cast.
     private bool selfDriven;
 
-    public bool IsCasting => selfDriven
+    // The native clock follows each machine's own frames. In a multiplayer run a cast counts the run's ticks instead,
+    // or a boss would set off after its target at a different tick on every machine and drift apart.
+    // One begun through NativeCast is not tracked here; only UWU does that, which has no rooms.
+    private bool OwnClock => selfDriven || MultiplayerContext.InRun;
+
+    public bool IsCasting => OwnClock
         ? casting
         : parent.BattleCharaPtr != null && parent.BattleCharaPtr->CastInfo.IsCasting;
 
@@ -266,7 +271,7 @@ public sealed unsafe class SimCast : ISimObject
             return;
         }
 
-        elapsed = selfDriven ? elapsed + deltaSeconds : chara->CastInfo.CurrentCastTime;
+        elapsed = OwnClock ? elapsed + deltaSeconds : chara->CastInfo.CurrentCastTime;
 
         if (elapsed >= total)
         {
