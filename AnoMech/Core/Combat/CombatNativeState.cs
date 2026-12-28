@@ -294,7 +294,7 @@ public sealed unsafe class CombatNativeState : IDisposable
             }
         }
         if (UIState.Instance() == ui) ui->WeaponState.AutoAttackState.IsAutoAttacking = autos;
-        if (gauge.Matches) gauge.Mirror(rules);
+        if (gauge.Matches) gauge.Mirror(rules is SyncedCombat synced ? synced.Rules : rules);
         if (!PlayerMatches) return;
         player->Mana = (uint)Math.Min(rules.Mp, player->MaxMana);
         if (castAction != 0)

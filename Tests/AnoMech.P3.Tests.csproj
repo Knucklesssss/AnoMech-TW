@@ -16,6 +16,7 @@
     <Compile Include="../AnoMech/Core/Combat/CombatTiming.cs" />
     <Compile Include="../AnoMech/Core/Combat/CombatRecastView.cs" />
     <Compile Include="../AnoMech/Core/Combat/JobCombatBase.cs" />
+    <Compile Include="../AnoMech/Core/Combat/SyncedCombat.cs" />
     <Compile Include="../AnoMech/Core/Combat/TankCombatBase.cs" />
     <Compile Include="../AnoMech/Core/Combat/HealerCombatBase.cs" />
     <Compile Include="../AnoMech/Core/Combat/MagicCombatBase.cs" />

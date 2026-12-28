@@ -123,6 +123,8 @@ internal static unsafe class PartyCreator
             var localChara = (Character*)player.Address;
             chara->HomeWorld = localChara->HomeWorld;
             chara->CurrentWorld = localChara->CurrentWorld;
+            // Already synced to the duty.
+            chara->Level = Math.Min(preset.Level, localChara->Level);
         }
 
         Plugin.Log.Info($"PartyCreator: spawned {preset.Name} ({role}, job {preset.ClassJob}) at index {idx}");

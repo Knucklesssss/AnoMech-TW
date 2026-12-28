@@ -96,5 +96,15 @@ public static class JobCombatRegistry
     ];
 
     public static JobCombatEntry? Find(byte classJob, byte level)
-        => Entries.FirstOrDefault(e => e.ClassJob == classJob && e.Level == level);
+    {
+        var entry = Entries.FirstOrDefault(e => e.ClassJob == classJob);
+        if (entry == null || entry.Level == level) return entry;
+        if (level != SyncedCombat.Level) return null;
+        return entry with
+        {
+            Level = level,
+            GcdProbeAction = SyncedCombat.Earlier.GetValueOrDefault(entry.GcdProbeAction, entry.GcdProbeAction),
+            CreateRules = gcd => new SyncedCombat((JobCombatBase)entry.CreateRules(gcd)),
+        };
+    }
 }

@@ -24,6 +24,7 @@ public abstract class JobCombatBase : IJobCombat
     private double mpTick;
     private uint castingAction;
     private readonly Dictionary<uint, double> recastOverrides = [];
+    private readonly Dictionary<uint, (double Recast, int Charges)> contracts = [];
     private JobMove? pendingMove;
 
     protected JobCombatBase(double gcdSeconds)
@@ -41,7 +42,10 @@ public abstract class JobCombatBase : IJobCombat
     public abstract IReadOnlyList<uint> Actions { get; }
     public abstract IReadOnlyList<ushort> StatusIds { get; }
     public virtual uint Adjust(uint actionId) => actionId;
-    public bool Supports(uint actionId) => Actions.Contains(Adjust(actionId));
+    // Not learned at the level a duty is synced to: never usable, and a button that would turn into one stays itself.
+    internal IReadOnlySet<uint> Unlearned { get; set; } = new HashSet<uint>();
+    internal uint Current(uint actionId) => Adjust(actionId) is var now && Unlearned.Contains(now) ? actionId : now;
+    public bool Supports(uint actionId) => Actions.Contains(Current(actionId));
     public abstract bool IsSelfAction(uint actionId);
     public abstract bool IsGapCloser(uint actionId);
     public virtual void Seed(Func<ushort, bool> hasStatus) { }
@@ -73,7 +77,7 @@ public abstract class JobCombatBase : IJobCombat
 
     public (int Group, double Recast, int Charges) GetCooldown(uint actionId)
     {
-        actionId = Adjust(actionId);
+        actionId = Current(actionId);
         if (!Actions.Contains(actionId)) throw new ArgumentOutOfRangeException(nameof(actionId));
         return Contract(actionId);
     }
@@ -94,9 +98,13 @@ public abstract class JobCombatBase : IJobCombat
         if (difference > 0.001 && difference <= recast * 0.05) recastOverrides[actionId] = seconds;
     }
 
+    // Takes the place of the action table's own, for a duty synced below the level the table is for.
+    internal void UseContract(uint actionId, double recast, int charges) => contracts[actionId] = (recast, charges);
+
     private (int Group, double Recast, int Charges) Contract(uint actionId)
     {
         var (group, recast, charges) = TimingContract(actionId);
+        if (contracts.TryGetValue(actionId, out var earlier)) return (group, earlier.Recast, earlier.Charges);
         return recastOverrides.TryGetValue(actionId, out var adjusted) ? (group, adjusted, charges) : (group, recast, charges);
     }
 
@@ -109,15 +117,15 @@ public abstract class JobCombatBase : IJobCombat
 
     public bool IsHighlighted(uint actionId)
     {
-        actionId = Adjust(actionId);
+        actionId = Current(actionId);
         var from = ComboFrom(actionId);
         return (from != 0 && from == comboAction) || JobHighlighted(actionId);
     }
 
     public bool CanUse(uint actionId, bool hasTarget, bool inRange, bool inCombat, bool alive = true, bool bound = false, bool checkTiming = true)
     {
-        actionId = Adjust(actionId);
-        if (!Actions.Contains(actionId) || !alive) return false;
+        actionId = Current(actionId);
+        if (!Actions.Contains(actionId) || Unlearned.Contains(actionId) || !alive) return false;
         if (BlockedWhileBound(actionId) && bound) return false;
         if (!IsSelfAction(actionId) && (!hasTarget || !inRange)) return false;
         if (mp < MpCost(actionId) || !JobCanUse(actionId, inCombat)) return false;
@@ -131,7 +139,7 @@ public abstract class JobCombatBase : IJobCombat
     public JobHit? TryUse(uint actionId, bool hasTarget, bool inRange, bool inCombat, bool alive = true, bool bound = false)
     {
         if (!CanUse(actionId, hasTarget, inRange, inCombat, alive, bound)) return null;
-        actionId = Adjust(actionId);
+        actionId = Current(actionId);
         if (CastTime(actionId) > 0 || !PayRecast(actionId, AnimationLock)) return null;
         mp -= MpCost(actionId);
         return Apply(actionId, hasTarget);
@@ -140,7 +148,7 @@ public abstract class JobCombatBase : IJobCombat
     public bool BeginCast(uint actionId, bool hasTarget, bool inRange, bool inCombat, bool alive = true, bool bound = false)
     {
         if (!CanUse(actionId, hasTarget, inRange, inCombat, alive, bound)) return false;
-        actionId = Adjust(actionId);
+        actionId = Current(actionId);
         var seconds = CastTime(actionId);
         if (seconds <= 0 || !PayRecast(actionId, seconds + CastReleaseLock)) return false;
         castingAction = actionId;

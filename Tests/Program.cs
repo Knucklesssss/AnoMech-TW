@@ -24,6 +24,7 @@ HealerCombatChecks.Run();
 RangedCombatChecks.Run();
 MeleeCombatChecks.Run();
 DarkKnightCombatChecks.Run();
+SyncedCombatChecks.Run();
 CombatInputChecks.Run();
 StartLocationChecks.Run();
 MapEntryChecks.Run();
