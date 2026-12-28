@@ -30,11 +30,11 @@ https://raw.githubusercontent.com/Knucklesssss/AnoMech-TW/api13-tw/repo.json
 
 ## 目前狀況
 
-以下為 0.4.2.0 的狀況。
+以下為 0.4.5.0 的狀況。
 
-**可用的場景（14 個）**
+**可用的場景（37 個）**
 
-每個場景可以在「地區」列切換打法，括號內是打法名稱。
+有多種打法的場景可以在「地區」或「選擇戰術」切換，括號內是打法名稱。
 
 - 絕歐米茄（The Omega Protocol）
   - P2 Party Synergy — 美服（Standard）／日服（tuuufless）／陸服（B站莫古力）
@@ -49,16 +49,27 @@ https://raw.githubusercontent.com/Knucklesssss/AnoMech-TW/api13-tw/repo.json
     - LB 練習（至通關）：完整時間軸、限制解除①、限制解除②、宇宙流星
 - 絕神兵（The Weapon's Refrain）
   - Ultimate Predation（NAUR）
+- 絕亞歷山大（The Epic of Alexander），以 90 級進行
+  - P1.5 Limit Cut（1211）
+  - P2 Opening、Missile Command（sep改）
+- 絕巴哈姆特（The Unending Coil of Bahamut），以 70 級進行，隊伍是 2 坦 3 補 3 DPS，
+  每個場景都有 minto、tuuf 兩種打法
+  - P1：開場、第一個拘束器後、第二個拘束器後
+  - P2：從天崩地裂、第二次冰火雷、第三次冰火雷、小龍俯衝或第七靈災開始
+  - P3：進軍、黑炎、災厄、天地、連擊的三重奏，以及群龍的八重奏
+  - P4：從頭或從第二輪開始
+  - P5：從頭，或從第二、三、四次地火開始
 
 **主視窗的分頁**
 
 - **練習**：選場景、職能與打法後開始。
-- **多人連線**：房主建立房間，把邀請碼給朋友；每個人操作自己的角色。
+- **多人連線**：房主建立房間，把邀請碼給朋友；每個人操作自己的角色。目前只支援絕歐米茄。
 - **連戰**：把多個場景排成清單依序練習。全員存活就進下一個，有人死亡就重來同一個。
 - **隊伍順序**：自訂模擬中隊伍列表的排列。隊員旁的編號與巨集 `<1>`～`<8>` 會跟著改；
   遊戲內建的隊伍選取快捷鍵仍照原本順序。
 - **職業支援**：90 級的所有戰鬥職業（青魔除外）都能在模擬中用原本的熱鍵打技能循環，
   包含連擊、量譜、冷卻與技能變換。不計算傷害與治療量。
+  絕神兵與絕巴哈姆特會同步到 70 級，只能用該等級已學會的技能。
 
 **其他功能**
 
@@ -147,7 +158,10 @@ https://raw.githubusercontent.com/Knucklesssss/AnoMech-TW/api13-tw/repo.json
 - 依 B站莫古力攻略新增陸服打法：P2 Party Synergy、P3 Hello, World、P3 螢幕砲（另有十字法）、
   P4 藍屏、P5 Delta／Sigma／Omega、P6
 - 新增多人連線：玩家電腦之間直接連線，多人一起練同一個場景
-- 新增本機職業技能模擬：90 級所有戰鬥職業（青魔除外）
+- 新增絕亞歷山大 P1.5、P2 場景（1211、sep改）
+- 新增絕巴哈姆特 P1～P5 場景，走位依 [minto](https://www.youtube.com/watch?v=daHMd0LEXjM) 與
+  [tuuf](https://ffxiv.tuufless.com/elemental/ucob/) 的攻略，時間軸與判定範圍參考 cactbot 與 BossMod
+- 新增本機職業技能模擬：90 級所有戰鬥職業（青魔除外），以及同步到 70 級的副本
 - 新增連戰、隊伍列表順序、目標減傷練習，以及主視窗分頁
 - 部分功能移植自 [YS6720/AnoMechTC](https://github.com/YS6720/AnoMechTC)（同為 AnoMech 的繁中移植，
   AGPL-3.0-or-later）：P6 開場段與「限制解除 → 波動砲」、P6 完整時間軸與三個 LB 練習入口、
