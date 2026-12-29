@@ -180,6 +180,14 @@ internal static class RangedCombatChecks
             "Aetherial Manipulation needs a party target in range and is refused while bound.");
         Check(step.TryUse(155, true, true, true) is { GapCloser: true }, "Aetherial Manipulation must move the player to its target.");
 
+        var lines = new BlackMageCombat();
+        lines.TryUse(3573, false, false, true);
+        Check(lines.TakeMove() == new JobMove(JobMoveKind.Stay, MarksReturn: true), "Ley Lines must mark their spot and leave the player there.");
+        lines.Advance(1);
+        lines.TryUse(7419, false, false, true);
+        Check(lines.TakeMove() == new JobMove(JobMoveKind.ReturnPoint) && !lines.CanUse(7419, false, false, true, bound: true, checkTiming: false),
+            "Between the Lines must take the player back to them, and not while bound.");
+
         // 16.25 s: >= 15 s lets Triplecast expire (real hardcast, not instant); the extra 1.25 s lands the
         // natural MP tick clear of the 1.75 s cast below, so the assert isn't muddied by natural regen.
         blm.Advance(16.25);
@@ -313,6 +321,16 @@ internal static class RangedCombatChecks
 
         Check(!dnc.CanUse(16010, false, false, true, bound: true, checkTiming: false), "En Avant must be blocked while bound.");
         Check(dnc.CanUse(16010, false, false, true, bound: false, checkTiming: false), "En Avant must be usable while not bound.");
+        foreach (var (rules, id, move) in new (JobCombatBase, uint, JobMove)[]
+                 {
+                     (new DancerCombat(), 16010, new(JobMoveKind.Forward, 10)), (new BardCombat(), 112, new(JobMoveKind.Backward, 10)),
+                     (new RedMageCombat(), 7515, new(JobMoveKind.Backward, 15)), (new PictomancerCombat(), 34684, new(JobMoveKind.Forward, 15)),
+                     (new WhiteMageCombat(), 37008, new(JobMoveKind.Forward, 15)),
+                 })
+        {
+            rules.TryUse(id, true, true, true);
+            Check(rules.TakeMove() == move && !rules.CanUse(id, true, true, true, bound: true, checkTiming: false), $"{id} must move the player, and not while bound.");
+        }
 
         Check(dnc.GetCooldown(16012).Recast == 90, "Shield Samba recast must be 90 s under trait 456.");
 

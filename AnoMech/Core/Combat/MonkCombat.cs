@@ -61,6 +61,8 @@ public sealed class MonkCombat : MeleeCombatBase
         return beastChakra.Distinct().Count() switch { 1 => 3545, 3 => 25768, _ => 25765 };
     }
 
+    // Traits 366 and 367.
+    protected override int Haste(uint actionId) => Level >= 76 ? 20 : 15;
     public override bool IsGapCloser(uint actionId) => actionId == 25762;
     protected override uint ComboFrom(uint actionId) => 0;
     protected override bool IsJobSelfAction(uint actionId)
@@ -109,7 +111,7 @@ public sealed class MonkCombat : MeleeCombatBase
                 if (FormSkill(OpoOpoForm, 3, RaptorForm, critInForm: false)) opoFury = 1;
                 return new JobHit(actionId, false, false);
             case 25767:
-                FormSkill(OpoOpoForm, 3, RaptorForm, critInForm: true);
+                FormSkill(OpoOpoForm, 3, RaptorForm, critInForm: Level >= 82);
                 return Area(actionId, hasTarget);
             case 54:
                 FormSkill(RaptorForm, 1, CoeurlForm, critInForm: false);
@@ -216,7 +218,7 @@ public sealed class MonkCombat : MeleeCombatBase
     protected override (int Group, double Recast, int Charges) JobTimingContract(uint actionId) => actionId switch
     {
         16476 => (GlobalCooldownGroup, Scaled(5), 1),
-        36942 or 36943 => (GlobalCooldownGroup, Scaled(1), 1),
+        36942 or 36943 => (GlobalCooldownGroup, 1, 1),
         65 => (16, 90, 1),
         69 => (14, 40, 2),
         7394 => (21, 120, 1),

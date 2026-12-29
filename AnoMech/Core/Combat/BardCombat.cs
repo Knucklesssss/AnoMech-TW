@@ -9,7 +9,7 @@ public sealed class BardCombat : RangedCombatBase
 {
     private const ushort HawksEye = 3861, RagingStrikes = 125, Barrage = 128, MagesBallad = 2217, ArmysPaeon = 2218,
         WanderersMinuet = 2216, BattleVoice = 141, Troubadour = 1934, NaturesMinne = 1202, BlastArrowReady = 2692,
-        RadiantFinale = 2722, WardensPaean = 866;
+        RadiantFinale = 2722, WardensPaean = 866, ArmysMuse = 1932, ArmysEthos = 1933;
     private const double SongSeconds = 45, RepertoireSeconds = 3;
     private Song song;
     private double songRemaining;
@@ -32,7 +32,7 @@ public sealed class BardCombat : RangedCombatBase
          3561, 3562, 7405, 7408, 25785];
     protected override IReadOnlyList<ushort> JobStatusIds { get; } =
         [HawksEye, RagingStrikes, Barrage, MagesBallad, ArmysPaeon, WanderersMinuet, BattleVoice, Troubadour, NaturesMinne,
-         BlastArrowReady, RadiantFinale, WardensPaean];
+         BlastArrowReady, RadiantFinale, WardensPaean, ArmysMuse, ArmysEthos];
     protected override string JobDebugState => $"song={song}/{songRemaining:0.0} rep={repertoire} soul={soulVoice} codas={codas}";
 
     public override uint Adjust(uint actionId) => actionId switch
@@ -50,6 +50,7 @@ public sealed class BardCombat : RangedCombatBase
     };
 
     public override bool IsGapCloser(uint actionId) => false;
+    protected override bool BlockedWhileBound(uint actionId) => actionId == 112;
     protected override uint ComboFrom(uint actionId) => 0;
 
     // Warden's Paean is cast on the player; party targets are not simulated.
@@ -79,11 +80,13 @@ public sealed class BardCombat : RangedCombatBase
     {
         switch (actionId)
         {
+            // Trait 284 adds the bites and Iron Jaws.
+            case 7406 or 7407 or 3560 when Level < 76: break;
             case 16495 or 7406 or 7407 or 3560:
-                if (Chance(0.35)) Buff(HawksEye, 30);
+                if (Chance(ProcChance)) Buff(HawksEye, 30);
                 return new JobHit(actionId, false, false);
             case 25783:
-                if (Chance(0.35)) Buff(HawksEye, 30);
+                if (Chance(ProcChance)) Buff(HawksEye, 30);
                 return new JobHit(actionId, true, false);
             case 7409 or 16494:
                 if (!ConsumeBuff(Barrage)) ConsumeBuff(HawksEye);
@@ -98,6 +101,9 @@ public sealed class BardCombat : RangedCombatBase
             case 7404:
                 repertoire = 0;
                 return new JobHit(actionId, true, false);
+            case 112:
+                Move(JobMoveKind.Backward, 10);
+                break;
             case 117: return new JobHit(actionId, true, false);
             // Trait 169 (level 68): Empyreal Arrow triggers the current song's Repertoire effect.
             case 3558:
@@ -120,8 +126,16 @@ public sealed class BardCombat : RangedCombatBase
         return new JobHit(actionId, false, false);
     }
 
+    private double ProcChance => Level >= 76 ? 0.35 : 0.2;
+
+    protected override int Haste(uint actionId) => song == Song.Paeon ? 4 * repertoire : BuffParam(ArmysMuse);
+    // Trait 286 (level 78): percent by the Repertoire Paeon ends with, for the song that replaces or follows it.
+    private static readonly ushort[] LeftByPaeon = [0, 1, 2, 4, 12];
+
     private void StartSong(Song next, ushort status, int coda)
     {
+        if (song == Song.Paeon) EndPaeon();
+        if (BuffParam(ArmysEthos) is var left && ConsumeBuff(ArmysEthos)) Buff(ArmysMuse, 10, left);
         ClearBuff(MagesBallad);
         ClearBuff(ArmysPaeon);
         ClearBuff(WanderersMinuet);
@@ -129,7 +143,7 @@ public sealed class BardCombat : RangedCombatBase
         songRemaining = SongSeconds;
         repertoireTick = 0;
         repertoire = 0;
-        codas |= coda;
+        if (Level >= 90) codas |= coda;
         Buff(status, SongSeconds);
     }
 
@@ -140,15 +154,20 @@ public sealed class BardCombat : RangedCombatBase
         for (repertoireTick += seconds; repertoireTick >= RepertoireSeconds; repertoireTick -= RepertoireSeconds)
             if (Chance(0.8)) GainRepertoire();
         if (songRemaining > 0) return;
+        if (song == Song.Paeon) EndPaeon();
         song = Song.None;
         repertoire = 0;
         repertoireTick = 0;
     }
 
-    // ponytail: Army's Paeon stacks only show on the gauge; the haste is not simulated.
+    private void EndPaeon()
+    {
+        if (Level >= 78 && repertoire > 0) Buff(ArmysEthos, 30, LeftByPaeon[repertoire]);
+    }
+
     private void GainRepertoire()
     {
-        soulVoice = Math.Min(100, soulVoice + 5);
+        if (Level >= 80) soulVoice = Math.Min(100, soulVoice + 5);
         switch (song)
         {
             case Song.Ballad: Timing.Reduce(10, 7.5); break;

@@ -6,9 +6,8 @@ namespace AnoMech.Core.Combat;
 
 // A level-90 rule set played in a duty synced to 70: what was learned later is gone, what replaced an earlier action
 // gives that action back, and recasts, charges and status icons are the earlier ones. Outside it only level-70 actions
-// are ever named; inside, the level-90 rules keep running on theirs.
-// ponytail: traits that only change numbers inside the rules stay at 90 (gauge gains, Foul's instant cast, a proc nobody
-// can spend). Exact level-70 rotations would need a level check at each grant in the 21 job files.
+// are ever named; inside, the level-90 rules keep running on theirs and check JobCombatBase.Level where a later trait
+// grants something.
 public sealed class SyncedCombat : IJobCombat
 {
     public const byte Level = 70;
@@ -74,8 +73,6 @@ public sealed class SyncedCombat : IJobCombat
         [36951] = (60, 1), [2262] = (60, 1), [7499] = (55, 1), [24380] = (30, 1), [24381] = (30, 1), [34646] = (30, 2),
     };
 
-    private static readonly Dictionary<uint, double> CastTimes = new() { [7489] = 1.8, [7488] = 1.8, [7487] = 1.8 };
-
     // Status of the later action -> the earlier one's, and by how many seconds that is shorter.
     private static readonly Dictionary<ushort, (ushort Id, double Shorter)> EarlierStatuses = new()
     {
@@ -88,7 +85,7 @@ public sealed class SyncedCombat : IJobCombat
         1897, 2624, 2679, 2680, 2681, 1857, // Warrior
         2682, 2686, 2684, 2685, // Dark Knight, Gunbreaker
         1872, 2708, 2709, 1896, 2710, 2711, 2712, 1889, 1892, 2717, 2718, 3003, 2622, // healers
-        2692, 2722, 1827, 2697, 2698, 2699, 2700, 3017, 3018, 2696, 1847, // Bard, Dancer
+        2692, 2722, 1932, 1933, 1827, 2697, 2698, 2699, 2700, 3017, 3018, 2696, 1847, // Bard, Dancer
         2724, 2725, 2853, 4403, 2707, 3687, // casters
         2687, 2514, 1863, 2689, 2690, 2723, 1954, 2959, 3852, 4216, // Monk, Dragoon, Ninja, Samurai
         2595, 2592, 2593, 2594, 3905, 2590, 2591, 3670, 3671, // Reaper, Viper
@@ -104,6 +101,7 @@ public sealed class SyncedCombat : IJobCombat
     public SyncedCombat(JobCombatBase rules)
     {
         Rules = rules;
+        rules.Level = Level;
         rules.Unlearned = Later;
         replacedBy = Earlier.Where(e => rules.Actions.Contains(e.Key) && !rules.Actions.Contains(e.Value)).ToDictionary(e => e.Value, e => e.Key);
         Actions = rules.Actions.Where(id => !Later.Contains(id)).Select(Before).Distinct().ToList();
@@ -142,11 +140,7 @@ public sealed class SyncedCombat : IJobCombat
         => CanUse(actionId, hasTarget, inRange, inCombat, alive, bound)
            && Rules.TryUse(Listed(actionId), hasTarget, inRange, inCombat, alive, bound) is { } hit ? hit with { ActionId = Before(hit.ActionId) } : null;
 
-    public double CastTime(uint actionId)
-    {
-        var resolved = Resolve(actionId);
-        return CastTimes.GetValueOrDefault(resolved, Rules.CastTime(resolved));
-    }
+    public double CastTime(uint actionId) => Rules.CastTime(Resolve(actionId));
 
     public bool BeginCast(uint actionId, bool hasTarget, bool inRange, bool inCombat, bool alive = true, bool bound = false)
         => CanUse(actionId, hasTarget, inRange, inCombat, alive, bound)
@@ -165,6 +159,7 @@ public sealed class SyncedCombat : IJobCombat
             .GroupBy(s => s.Id).Select(same => same.MaxBy(s => s.Remaining));
 
     public JobMove? TakeMove() => Rules.TakeMove();
+    public bool AtReturnPoint { set => Rules.AtReturnPoint = value; }
     public void Seed(Func<ushort, bool> hasStatus) => Rules.Seed(hasStatus);
     public void CancelCast() => Rules.CancelCast();
     public bool SurviveLethal() => Rules.SurviveLethal();

@@ -195,7 +195,7 @@ public sealed class GunbreakerCombat : TankCombatBase
         gnashRemaining = step == 0 ? 0 : ChainSeconds;
     }
 
-    private void GrantCartridge() => cartridges = Math.Min(3, cartridges + 1);
+    private void GrantCartridge() => cartridges = Math.Min(Level >= 88 ? 3 : 2, cartridges + 1);
 
     protected override (int Group, double Recast, int Charges) JobTimingContract(uint actionId)
         => actionId switch

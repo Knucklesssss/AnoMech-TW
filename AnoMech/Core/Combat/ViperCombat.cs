@@ -48,13 +48,14 @@ public sealed class ViperCombat : MeleeCombatBase
         34621 when tribute > 0 => 34629,
         34622 when tribute > 0 => 34630,
 
-        34606 => ComboAction == 34608 ? (HasBuff(FlanksbaneFang) ? 34611u : 34610)
+        // The second fang picks the pair, the button picks the one of the two.
+        34606 => ComboAction == 34608 ? 34610u : ComboAction == 34609 ? 34612u
                : ComboAction is 34606 or 34607 ? 34608u : 34606,
-        34607 => ComboAction == 34609 ? (HasBuff(HindsbaneFang) ? 34613u : 34612)
+        34607 => ComboAction == 34608 ? 34611u : ComboAction == 34609 ? 34613u
                : ComboAction is 34606 or 34607 ? 34609u : 34607,
-        34614 => ComboAction == 34616 ? (HasBuff(ReavingFangs) ? 34619u : 34618)
+        34614 => ComboAction is 34616 or 34617 ? 34618u
                : ComboAction is 34614 or 34615 ? 34616u : 34614,
-        34615 => ComboAction == 34617 ? (HasBuff(ReavingFangs) ? 34619u : 34618)
+        34615 => ComboAction is 34616 or 34617 ? 34619u
                : ComboAction is 34614 or 34615 ? 34617u : 34615,
 
         35920 => hasTwinTail ? (tailIsAoe ? 34635u : 34634) : 35920,
@@ -63,6 +64,11 @@ public sealed class ViperCombat : MeleeCombatBase
         _ => actionId,
     };
 
+    // ponytail: the coil chain's window is not in the client text; 30 s like a normal combo.
+    private const double CoilSeconds = 30;
+    // Which second coils are still open after a first one; each lands once, in either order.
+    private readonly HashSet<uint> coils = [];
+    private double coilsRemaining;
     private bool hasTwinTail;
     private bool tailIsAoe;
     private int twinBlood;
@@ -70,19 +76,22 @@ public sealed class ViperCombat : MeleeCombatBase
 
     public override bool IsGapCloser(uint actionId) => actionId == 34646;
     protected override bool BlockedWhileBound(uint actionId) => actionId == 34646;
-    // The Vicewinder pair keep their own cooldown and still spend the GCD.
+    // The Vicewinder pair keep their own cooldown and still spend a GCD, of 3 s like the coils after them.
     protected override bool AlsoUsesGcd(uint actionId) => actionId is 34620 or 34623;
-    protected override double AlsoUsesGcdSeconds(uint actionId) => GcdSeconds;
+    protected override double AlsoUsesGcdSeconds(uint actionId) => Scaled(3);
+    protected override int Haste(uint actionId) => HasBuff(Swiftscaled) ? 15 : 0;
 
     protected override uint ComboFrom(uint actionId) => actionId switch
     {
-        34608 or 34609 => 34606,
-        34610 or 34611 => 34608,
-        34612 or 34613 => 34609,
-        34616 or 34617 => 34614,
-        34618 or 34619 => 34616,
-        34621 or 34622 => 34620,
-        34624 or 34625 => 34623,
+        34608 or 34609 => ComboAction == 34607 ? 34607u : 34606,
+        // With a venom up only the fang it strengthens glows.
+        34610 when !HasBuff(FlanksbaneFang) => 34608,
+        34611 when !HasBuff(FlankstingStrike) => 34608,
+        34612 when !HasBuff(HindsbaneFang) => 34609,
+        34613 when !HasBuff(HindstingStrike) => 34609,
+        34616 or 34617 => ComboAction == 34615 ? 34615u : 34614,
+        34618 when !HasBuff(ReavingFangs) => ComboAction == 34617 ? 34617u : 34616,
+        34619 when !HasBuff(SteelFangs) => ComboAction == 34617 ? 34617u : 34616,
         _ => 0,
     };
 
@@ -94,6 +103,7 @@ public sealed class ViperCombat : MeleeCombatBase
     {
         34626 => HasBuff(ReadyToReawaken) || offering >= 50,
         34627 or 34628 or 34629 or 34630 => tribute > 0,
+        34621 or 34622 or 34624 or 34625 => coils.Contains(actionId),
         34633 => coil >= 1,
         34634 or 34635 => hasTwinTail,
         34636 or 34637 or 34638 or 34639 => twinBlood > 0,
@@ -107,6 +117,7 @@ public sealed class ViperCombat : MeleeCombatBase
     {
         34626 => HasBuff(ReadyToReawaken) || offering >= 50,
         34627 or 34628 or 34629 or 34630 => tribute > 0,
+        34621 or 34622 or 34624 or 34625 => coils.Contains(actionId),
         34633 => coil >= 1,
         34634 or 34635 or 35920 => hasTwinTail,
         34636 or 34637 or 34638 or 34639 or 35921 or 35922 => twinBlood > 0,
@@ -183,17 +194,18 @@ public sealed class ViperCombat : MeleeCombatBase
                 return Strike(actionId, true, hasTarget);
 
             case 34620 or 34623:
-                coil = Math.Min(MaxCoil, coil + 1);
-                SetCombo(actionId);
+                // Trait 528.
+                if (Level >= 82) coil = Math.Min(MaxCoil, coil + 1);
+                coils.Clear();
+                coils.UnionWith(actionId == 34620 ? [34621, 34622] : [34624, 34625]);
+                coilsRemaining = CoilSeconds;
                 return Strike(actionId, actionId == 34623, hasTarget);
             case 34621 or 34622 or 34624 or 34625:
             {
                 var aoe = actionId is 34624 or 34625;
-                if (Continue(ComboAction == (aoe ? 34623u : 34620), 0))
-                {
-                    GainOffering(5);
-                    ArmTwinBlood(aoe);
-                }
+                coils.Remove(actionId);
+                GainOffering(5);
+                if (Level >= (aoe ? 80 : 75)) ArmTwinBlood(aoe);
                 Buff(actionId is 34621 or 34624 ? HuntersInstinct : Swiftscaled, 40);
                 Buff(actionId switch
                 {
@@ -209,17 +221,15 @@ public sealed class ViperCombat : MeleeCombatBase
                 if (!ConsumeBuff(ReadyToReawaken)) offering -= 50;
                 Buff(Reawakened, 30);
                 tribute = MaxTribute;
-                ClearCombo();
                 return Strike(actionId, true, hasTarget);
             case 34627 or 34628 or 34629 or 34630:
                 tribute = Math.Max(0, tribute - 1);
                 if (tribute == 0) ClearBuff(Reawakened);
                 return Strike(actionId, true, hasTarget);
 
-            case 34632: ClearCombo(); return Strike(actionId, false, hasTarget);
+            case 34632: return Strike(actionId, false, hasTarget);
             case 34633:
                 coil -= 1;
-                ClearCombo();
                 return Strike(actionId, true, hasTarget);
 
             case 34634 or 34635:
@@ -261,11 +271,14 @@ public sealed class ViperCombat : MeleeCombatBase
         return success;
     }
 
-    private void GainOffering(int amount) => offering = Math.Min(MaxOffering, offering + amount);
+    // Trait 531.
+    private void GainOffering(int amount) => offering = Level >= 90 ? Math.Min(MaxOffering, offering + amount) : 0;
 
     protected override void AdvanceJob(double seconds)
     {
         if (!HasBuff(Reawakened) && tribute > 0) tribute = 0;
+        coilsRemaining = Decrease(coilsRemaining, seconds);
+        if (coilsRemaining == 0) coils.Clear();
     }
 
     protected override void ResetJob()
@@ -273,6 +286,8 @@ public sealed class ViperCombat : MeleeCombatBase
         offering = 0;
         coil = 0;
         tribute = 0;
+        coils.Clear();
+        coilsRemaining = 0;
         hasTwinTail = false;
         tailIsAoe = false;
         twinBlood = 0;

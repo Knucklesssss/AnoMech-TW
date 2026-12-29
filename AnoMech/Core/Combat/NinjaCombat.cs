@@ -27,7 +27,7 @@ public sealed class NinjaCombat : MeleeCombatBase
 
     protected override IReadOnlyList<uint> JobActions { get; } =
         [2240, 2242, 2255, 3563, 2254, 16488, 2247, 25774, 25777, 25778,
-         2259, 2261, 2263, 2260, 2265, 2266, 2267, 2268, 2269, 2270, 2271, 16491, 16492, 2272,
+         2259, 2261, 2263, 18805, 18806, 18807, 2260, 2265, 2266, 2267, 2268, 2269, 2270, 2271, 16491, 16492, 2272,
          2241, 2245, 3566, 36957, 2258, 2262, 2264, 7401, 7402, 7403, 16489, 16493];
     protected override IReadOnlyList<ushort> JobStatusIds { get; } =
         [Mudra, Kassatsu, Hide, TenChiJin, ShadeShift, Meisui, RaijuReady, PhantomKamaitachiReady, ShadowWalker, Bunshin];
@@ -40,11 +40,15 @@ public sealed class NinjaCombat : MeleeCombatBase
         2248 => 36957,  // trait 585: 奪取 -> 介毒之術
         // Without a mudra the button stays Ninjutsu, which JobCanUse refuses.
         2260 => HasBuff(Mudra) ? Ninjutsu(mudras) : 2260,
-        2259 => HasBuff(TenChiJin) ? TenChiJinNinjutsu(Ten) : 2259,
-        2261 => HasBuff(TenChiJin) ? TenChiJinNinjutsu(Chi) : 2261,
-        2263 => HasBuff(TenChiJin) ? TenChiJinNinjutsu(Jin) : 2263,
+        2259 => HasBuff(TenChiJin) ? TenChiJinNinjutsu(Ten) : FreeMudra ? 18805u : 2259,
+        2261 => HasBuff(TenChiJin) ? TenChiJinNinjutsu(Chi) : FreeMudra ? 18806u : 2261,
+        2263 => HasBuff(TenChiJin) ? TenChiJinNinjutsu(Jin) : FreeMudra ? 18807u : 2263,
         _ => actionId,
     };
+
+    // Only a sequence's first mudra pays a charge, and none does under Kassatsu: the client swaps the buttons for these rows.
+    private bool FreeMudra => HasBuff(Mudra) || HasBuff(Kassatsu);
+    private static bool IsMudra(uint actionId) => actionId is 2259 or 2261 or 2263 or 18805 or 18806 or 18807;
 
     // Ten Chi Jin turns each mudra button into a ninjutsu. The first press is always Fuma Shuriken, so the
     // earlier mudras are never known; none repeats, and the table below is decided by the last one alone.
@@ -76,6 +80,8 @@ public sealed class NinjaCombat : MeleeCombatBase
         _ => 2272,
     };
 
+    // Trait 584.
+    protected override int Haste(uint actionId) => 15;
     public override bool IsGapCloser(uint actionId) => actionId == 25777;
     protected override bool BlockedWhileBound(uint actionId) => actionId is 2262 or 25777;
     protected override bool AlsoUsesGcd(uint actionId) => actionId is 2259 or 2261 or 2263;
@@ -91,7 +97,7 @@ public sealed class NinjaCombat : MeleeCombatBase
     };
 
     protected override bool IsJobSelfAction(uint actionId)
-        => actionId is 2241 or 2245 or 2254 or 16488 or 2259 or 2261 or 2263 or 2260 or 2270 or 2262 or 2264 or 7403 or 16489 or 16493 or 2272;
+        => actionId is 2241 or 2245 or 2254 or 16488 or 2259 or 2261 or 2263 or 18805 or 18806 or 18807 or 2260 or 2270 or 2262 or 2264 or 7403 or 16489 or 16493 or 2272;
 
     protected override bool JobCanUse(uint actionId, bool inCombat)
     {
@@ -99,6 +105,7 @@ public sealed class NinjaCombat : MeleeCombatBase
         if (HasBuff(TenChiJin) && actionId is not (2259 or 2261 or 2263) && !IsNinjutsu(actionId)) return false;
         return actionId switch
         {
+            18805 or 18806 or 18807 => FreeMudra,
             2245 => !inCombat,
             2258 => HasBuff(Hide) || HasBuff(ShadowWalker),
             16489 => inCombat && HasBuff(ShadowWalker),
@@ -127,14 +134,14 @@ public sealed class NinjaCombat : MeleeCombatBase
     protected override JobHit? ApplyJob(uint actionId, bool hasTarget)
     {
         // Anything that is not a mudra or a ninjutsu breaks a half-finished sequence.
-        if (!IsNinjutsu(actionId) && actionId is not (2259 or 2261 or 2263)) DropMudras();
+        if (!IsNinjutsu(actionId) && !IsMudra(actionId)) DropMudras();
         // Hide lasts until any other action; Trick Attack settles it below.
         if (actionId is not (2245 or 2258)) ClearBuff(Hide);
 
         switch (actionId)
         {
-            case 2259 or 2261 or 2263:
-                mudras.Add(actionId == 2259 ? Ten : actionId == 2261 ? Chi : Jin);
+            case 2259 or 2261 or 2263 or 18805 or 18806 or 18807:
+                mudras.Add(actionId is 2259 or 18805 ? Ten : actionId is 2261 or 18806 ? Chi : Jin);
                 Buff(Mudra, 6);
                 return null;
 
@@ -149,7 +156,7 @@ public sealed class NinjaCombat : MeleeCombatBase
             {
                 var combo = ComboAction == 2242;
                 ClearCombo();
-                if (combo) GainNinki(15);
+                if (combo) GainNinki(FinisherNinki);
                 if (kazematoi > 0) kazematoi--;
                 return Weaponskill(actionId, false, hasTarget);
             }
@@ -157,7 +164,7 @@ public sealed class NinjaCombat : MeleeCombatBase
             {
                 var combo = ComboAction == 2242;
                 ClearCombo();
-                if (combo) { GainNinki(15); kazematoi = Math.Min(MaxKazematoi, kazematoi + 2); }
+                if (combo) { GainNinki(FinisherNinki); kazematoi = Math.Min(MaxKazematoi, kazematoi + 2); }
                 return Weaponskill(actionId, false, hasTarget);
             }
             case 2254: GainNinki(5); SetCombo(2254); return Weaponskill(actionId, true, hasTarget);
@@ -222,8 +229,6 @@ public sealed class NinjaCombat : MeleeCombatBase
         }
         else
         {
-            // ponytail: Kassatsu's "ignore the mudra charges" half is not modelled — the buttons
-            // still pay their charges; only the upgrade and the buff consumption are.
             ConsumeBuff(Kassatsu);
             DropMudras();
         }
@@ -270,6 +275,9 @@ public sealed class NinjaCombat : MeleeCombatBase
         ClearBuff(Mudra);
     }
 
+    // Traits 165, 280 and 439.
+    private int FinisherNinki => Level >= 84 ? 15 : Level >= 78 ? 10 : 5;
+
     private void GainNinki(int amount) => ninki = Math.Min(MaxNinki, ninki + amount);
 
     protected override void AdvanceJob(double seconds)
@@ -291,6 +299,7 @@ public sealed class NinjaCombat : MeleeCombatBase
     protected override (int Group, double Recast, int Charges) JobTimingContract(uint actionId) => actionId switch
     {
         2259 or 2261 or 2263 => (4, 20, 2),
+        18805 or 18806 or 18807 => (GlobalCooldownGroup, 0.5, 1),
         2260 or 2265 or 2266 or 2267 or 2268 or 2269 or 2270 or 2271 or 16491 or 16492 or 2272 => (GlobalCooldownGroup, 1.5, 1),
         2241 => (21, 120, 1),
         2245 => (3, 20, 1),

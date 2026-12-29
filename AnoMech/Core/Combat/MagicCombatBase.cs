@@ -32,7 +32,7 @@ public abstract class MagicCombatBase : JobCombatBase
     public sealed override double CastTime(uint actionId)
     {
         var seconds = SpellCastTime(actionId);
-        return seconds > 0 && (HasBuff(Swiftcast) || JobInstant(actionId)) ? 0 : seconds;
+        return seconds > 0 && (HasBuff(Swiftcast) || JobInstant(actionId)) ? 0 : Hasten(actionId, seconds);
     }
 
     protected sealed override JobHit? Apply(uint actionId, bool hasTarget)

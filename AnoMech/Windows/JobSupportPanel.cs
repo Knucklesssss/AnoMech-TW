@@ -26,7 +26,7 @@ public sealed class JobSupportPanel
             ImGui.Indent();
             foreach (var job in jobs.Where(j => j.Role == role).OrderBy(j => j.UIPriority))
             {
-                var levels = JobCombatRegistry.Entries.Where(e => e.ClassJob == job.RowId).Select(e => $"{e.Level} 級").ToArray();
+                var levels = new byte[] { SyncedCombat.Level, 90 }.Where(level => JobCombatRegistry.Find((byte)job.RowId, level) != null).Select(level => $"{level} 級").ToArray();
                 var text = job.Name.ExtractText() + (levels.Length > 0 ? $"：支援 {string.Join("、", levels)}" : "：尚未支援")
                     + (job.RowId == current ? "（目前職業）" : "");
                 if (levels.Length > 0) ImGui.TextColored(Supported, text);

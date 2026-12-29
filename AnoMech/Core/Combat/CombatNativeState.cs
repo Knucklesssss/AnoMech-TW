@@ -284,9 +284,10 @@ public sealed unsafe class CombatNativeState : IDisposable
                 var (group, seconds, charges) = rules.GetBindingCooldown(recast.BindingAction);
                 var view = recast.Additional
                     ? new CombatRecastView(false, 0, 0)
-                    // The GCD group mixes skill-speed and spell-speed recasts (Paladin: 2.49 s Fast Blade, 2.50 s Holy Spirit);
-                    // the bound action's recast may be shorter than what the last use left.
-                    : CombatRecastView.Mirror(seconds, charges, recast.ClientCharges, rules.Timing.Charges(group, seconds, charges), Math.Min(seconds, rules.Timing.Remaining(group)));
+                    // The GCD group mixes skill-speed and spell-speed recasts (Paladin: 2.49 s Fast Blade, 2.50 s Holy Spirit), and
+                    // haste comes and goes mid-roll: the roll is drawn over its own recast, not over the bound action's.
+                    : CombatRecastView.Mirror(rules.Timing.Recast(group, seconds), charges, recast.ClientCharges,
+                        rules.Timing.Charges(group, seconds, charges), rules.Timing.Remaining(group));
                 detail->ActionId = recast.BindingAction;
                 detail->IsActive = view.IsActive;
                 detail->Elapsed = (float)view.Elapsed;

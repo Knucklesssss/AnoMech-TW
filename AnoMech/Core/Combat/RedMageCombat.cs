@@ -49,6 +49,7 @@ public sealed class RedMageCombat : CasterCombatBase
     };
 
     public override bool IsGapCloser(uint actionId) => actionId == 7506;
+    protected override bool BlockedWhileBound(uint actionId) => actionId is 7506 or 7515;
     protected override uint ComboFrom(uint actionId) => actionId switch
     {
         7512 => 7504,
@@ -126,6 +127,8 @@ public sealed class RedMageCombat : CasterCombatBase
         // it here; if this cast just consumed Dualcast via SpendJobInstant it is already gone (no-op).
         if (JobTimingContract(actionId).Group == GlobalCooldownGroup) ClearBuff(Dualcast);
         if (hardcast) Buff(Dualcast, 15);
+        // The sheet's PreservesCombo column: these end an unfinished melee combo.
+        if (actionId is 37004 or 7510 or 7511 or 16524 or 16525 or 16526 or 25855 or 25856 or 7513 or 7514 or 7523) ClearCombo();
         switch (actionId)
         {
             case 37004: Mana(2, 2); return Single(actionId);
@@ -213,7 +216,10 @@ public sealed class RedMageCombat : CasterCombatBase
                 ClearCombo();
                 return Area(actionId);
             case 7506: return new JobHit(actionId, false, true);
-            case 7515 or 16527 or 7517: return Single(actionId);
+            case 7515:
+                Move(JobMoveKind.Backward, 15);
+                return Single(actionId);
+            case 16527 or 7517: return Single(actionId);
             case 7519: return Area(actionId);
             case 7518: Buff(Acceleration, 20); return null;
             case 7520: Buff(Embolden, 20); return null;

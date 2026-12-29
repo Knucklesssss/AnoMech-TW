@@ -13,6 +13,7 @@ public abstract class JobCombatBase : IJobCombat
     protected const int GlobalCooldownGroup = 58;
     private const double AnimationLock = 0.6;
     private const double CastReleaseLock = 0.1;
+    private const double ShortestRecast = 1.5;
     // ponytail: server regen is not in client data; 200 MP per 3 s is the
     // commonly cited value, pending the user's in-game calibration.
     private const double MpTickSeconds = 3;
@@ -45,6 +46,8 @@ public abstract class JobCombatBase : IJobCombat
     // Not learned at the level a duty is synced to: never usable, and a button that would turn into one stays itself.
     internal IReadOnlySet<uint> Unlearned { get; set; } = new HashSet<uint>();
     internal uint Current(uint actionId) => Adjust(actionId) is var now && Unlearned.Contains(now) ? actionId : now;
+    // The level the rules are played at; what a later trait gives is checked where it is granted.
+    internal byte Level { get; set; } = 90;
     public bool Supports(uint actionId) => Actions.Contains(Current(actionId));
     public abstract bool IsSelfAction(uint actionId);
     public abstract bool IsGapCloser(uint actionId);
@@ -52,6 +55,7 @@ public abstract class JobCombatBase : IJobCombat
     public virtual double CastTime(uint actionId) => 0;
     public virtual void AutoAttackHit() { }
     public virtual bool SurviveLethal() => false;
+    public bool AtReturnPoint { protected get; set; }
     // Probability source for proc rolls; tests replace it to force a result.
     public Func<double> Roll { get; set; } = Random.Shared.NextDouble;
     protected bool Chance(double probability) => Roll() < probability;
@@ -66,6 +70,14 @@ public abstract class JobCombatBase : IJobCombat
     protected virtual bool AlsoUsesGcd(uint actionId) => false;
     // Mudras start the GCD group for only half a second.
     protected virtual double AlsoUsesGcdSeconds(uint actionId) => GcdSeconds;
+    // Percent off this weaponskill's or spell's GCD and cast right now, on top of the GCD the job was started with.
+    protected virtual int Haste(uint actionId) => 0;
+    // The client's arithmetic: whole milliseconds, rounded down.
+    protected double Hasten(uint actionId, double seconds)
+        => Haste(actionId) is var percent && percent == 0 ? seconds : Math.Floor(seconds * 10 * (100 - percent) + 1e-6) / 1000;
+    // Mudras, ninjutsu and Meditation are abilities, and the client brings no recast under 1.5 s.
+    private double HastenGcd(uint actionId, double seconds)
+        => seconds <= ShortestRecast ? seconds : Math.Max(ShortestRecast, Hasten(actionId, seconds));
     protected virtual bool BlockedWhileBound(uint actionId) => IsGapCloser(actionId);
     protected virtual bool JobCanUse(uint actionId, bool inCombat) => true;
     protected virtual bool JobHighlighted(uint actionId) => false;
@@ -105,7 +117,8 @@ public abstract class JobCombatBase : IJobCombat
     {
         var (group, recast, charges) = TimingContract(actionId);
         if (contracts.TryGetValue(actionId, out var earlier)) return (group, earlier.Recast, earlier.Charges);
-        return recastOverrides.TryGetValue(actionId, out var adjusted) ? (group, adjusted, charges) : (group, recast, charges);
+        if (recastOverrides.TryGetValue(actionId, out var adjusted)) recast = adjusted;
+        return (group, group == GlobalCooldownGroup ? HastenGcd(actionId, recast) : recast, charges);
     }
 
     public string DebugState
@@ -216,7 +229,7 @@ public abstract class JobCombatBase : IJobCombat
     private bool PayRecast(uint actionId, double lockSeconds)
     {
         var (group, recast, charges) = Contract(actionId);
-        if (AlsoUsesGcd(actionId) && !Timing.TryUse(GlobalCooldownGroup, AlsoUsesGcdSeconds(actionId), 1, 0)) return false;
+        if (AlsoUsesGcd(actionId) && !Timing.TryUse(GlobalCooldownGroup, HastenGcd(actionId, AlsoUsesGcdSeconds(actionId)), 1, 0)) return false;
         return Timing.TryUse(group, recast, charges, lockSeconds);
     }
 

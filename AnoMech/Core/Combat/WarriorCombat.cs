@@ -86,7 +86,7 @@ public sealed class WarriorCombat : TankCombatBase
         {
             case 52:
                 GrantBeast(50);
-                Buff(NascentChaos, 30);
+                if (Level >= 72) Buff(NascentChaos, 30);
                 return null;
             case 7389:
                 Buff(InnerRelease, 15, 3);
@@ -151,7 +151,7 @@ public sealed class WarriorCombat : TankCombatBase
                 SetCombo(41);
                 break;
             case 16462 when ComboAction == 41:
-                GrantBeast(20);
+                if (Level >= 74) GrantBeast(20);
                 ExtendBuff(SurgingTempest, 30, 60);
                 ClearCombo();
                 break;

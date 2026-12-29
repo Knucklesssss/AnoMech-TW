@@ -6,6 +6,7 @@ using AnoMech.Core.Native;
 using AnoMech.Core.SimObjects;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
+using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using SheetAction = Lumina.Excel.Sheets.Action;
 
 namespace AnoMech.Core.Combat;
@@ -16,6 +17,7 @@ public sealed unsafe class LocalCombatSession : IDisposable
     private const double SlidecastSeconds = 0.5;
     // ponytail: dash length is not in client data; a quarter second looked like the game's gap closers, tune in game.
     private const float DashSeconds = 0.25f;
+    private const float LeyLinesRadius = 3;
     private readonly SimWorld world;
     private readonly SimPlayer player;
     private readonly IJobCombat model;
@@ -64,11 +66,21 @@ public sealed unsafe class LocalCombatSession : IDisposable
         this.player = player;
         if (SignatureReport.TrackAddress("ActionManager.GetAdjustedRecastTime", ActionManager.Addresses.GetAdjustedRecastTime.Value) == 0)
             throw new InvalidOperationException("技能冷卻讀取介面未就緒。");
-        var gcd = ActionManager.GetAdjustedRecastTime(ActionType.Action, job.GcdProbeAction, true) / 1000d;
-        if (gcd <= 0) throw new InvalidOperationException("無法讀取技能冷卻。");
-        model = job.CreateRules(gcd);
-        foreach (var id in model.Actions)
-            model.OverrideRecast(id, ActionManager.GetAdjustedRecastTime(ActionType.Action, id, true) / 1000d);
+        // Haste is the rules' own. What the server last sent may be a buff, or a trait this duty's level does not have yet
+        // (a synced Monk kept the level-76 one), so the client is asked for skill speed alone.
+        ref var haste = ref UIState.Instance()->PlayerState.Attributes[(int)PlayerAttribute.Haste];
+        var sentHaste = haste;
+        double gcd;
+        haste = 100;
+        try
+        {
+            gcd = ActionManager.GetAdjustedRecastTime(ActionType.Action, job.GcdProbeAction, true) / 1000d;
+            if (gcd <= 0) throw new InvalidOperationException("無法讀取技能冷卻。");
+            model = job.CreateRules(gcd);
+            foreach (var id in model.Actions)
+                model.OverrideRecast(id, ActionManager.GetAdjustedRecastTime(ActionType.Action, id, true) / 1000d);
+        }
+        finally { haste = sentHaste; }
         var sheet = Plugin.DataManager.GetExcelSheet<SheetAction>();
         foreach (var id in model.Actions.Append(7u))
             if (!sheet.TryGetRow(id, out _)) throw new InvalidOperationException($"Missing installed Action {id}.");
@@ -77,7 +89,7 @@ public sealed unsafe class LocalCombatSession : IDisposable
         cast = new SimCast(player, world.Coordinates);
         native = new CombatNativeState(player, job, model);
         Active = true;
-        Log($"Start job={job.ClassJob} level={job.Level} gcd={gcd:0.00} weaponDelay={weaponDelay:0.00}");
+        Log($"Start job={job.ClassJob} level={job.Level} gcd={gcd:0.00} haste={sentHaste} weaponDelay={weaponDelay:0.00}");
         try { native.Mirror(false, resetAdditional: true); LogState("AfterReset"); }
         catch { Stop("本機戰鬥初始化失敗"); throw; }
     }
@@ -131,6 +143,7 @@ public sealed unsafe class LocalCombatSession : IDisposable
         var now = Stopwatch.GetTimestamp();
         var seconds = Stopwatch.GetElapsedTime(lastTick, now).TotalSeconds;
         lastTick = now;
+        model.AtReturnPoint = returnPoint is { } mark && FlatDistance(Position(player), mark) <= LeyLinesRadius;
         model.Advance(seconds);
         buffer.Advance(seconds);
         cast.Tick((float)seconds);
@@ -164,7 +177,7 @@ public sealed unsafe class LocalCombatSession : IDisposable
         castRemaining -= seconds;
         // Real displacement, not the input sample: MovementInputActive keeps its last value on frames
         // without movement input and cancelled casts the moment they began.
-        var moved = Vector2.Distance(new(Position(player).X, Position(player).Z), new(castStartPosition.X, castStartPosition.Z)) > 0.1f;
+        var moved = FlatDistance(Position(player), castStartPosition) > 0.1f;
         if (castRemaining > SlidecastSeconds && (moved || Plugin.PlayerInputHooks.IsJumping))
         {
             CancelCast("moved");
@@ -477,6 +490,7 @@ public sealed unsafe class LocalCombatSession : IDisposable
         return null;
     }
     private static ulong CurrentTargetId() => Plugin.TargetManager.Target?.GameObjectId ?? 0xE0000000;
+    private static float FlatDistance(Vector3 a, Vector3 b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z));
     private Vector3 Position(SimCharacter actor) => world.Coordinates.ToLocal(actor.BattleCharaPtr->Position);
     private bool InRange(uint id, SimCharacter target)
     {

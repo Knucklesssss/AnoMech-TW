@@ -40,16 +40,16 @@ public sealed class PictomancerCombat : CasterCombatBase
     protected override string JobDebugState
         => $"palette={palette} paint={paint} creature={creatureCanvas} wingNext={wingNext} weapon={weaponCanvas} landscape={landscapeCanvas} portraits={pomPortrait}{wingPortrait}";
 
+    private uint HuesUp(uint first, uint second, uint third) => HasBuff(AetherhuesII) ? third : HasBuff(Aetherhues) ? second : first;
     private uint Hue(uint red, uint green, uint blue, uint cyan, uint yellow, uint magenta)
-    {
-        var stage = HasBuff(AetherhuesII) ? 2 : HasBuff(Aetherhues) ? 1 : 0;
-        return HasBuff(SubtractivePalette) ? stage switch { 0 => cyan, 1 => yellow, _ => magenta } : stage switch { 0 => red, 1 => green, _ => blue };
-    }
+        => HasBuff(SubtractivePalette) ? HuesUp(cyan, yellow, magenta) : HuesUp(red, green, blue);
 
     public override uint Adjust(uint actionId) => actionId switch
     {
         34650 => Hue(34650, 34651, 34652, 34653, 34654, 34655),
         34656 => Hue(34656, 34657, 34658, 34659, 34660, 34661),
+        34653 => HuesUp(34653, 34654, 34655),
+        34659 => HuesUp(34659, 34660, 34661),
         34662 when HasBuff(MonochromeTones) => 34663,
         34689 => wingNext ? 34665u : 34664u,
         34690 => 34668,
@@ -64,6 +64,7 @@ public sealed class PictomancerCombat : CasterCombatBase
     };
 
     public override bool IsGapCloser(uint actionId) => false;
+    protected override bool BlockedWhileBound(uint actionId) => actionId == 34684;
     protected override uint ComboFrom(uint actionId) => actionId switch { 34679 => 34678, 34680 => 34679, _ => 0 };
 
     protected override bool IsJobSelfAction(uint actionId)
@@ -87,6 +88,10 @@ public sealed class PictomancerCombat : CasterCombatBase
         34664 or 34665 or 34668 or 34669 => 3,
         _ => 0,
     };
+
+    // Hues, Holy in White and Comet in Black. ponytail: the landscape has no edge here, so walking out of it changes nothing.
+    protected override int Haste(uint actionId)
+        => actionId is >= 34650 and <= 34663 && HasBuff(StarryMuse) && HasBuff(Hyperphantasia) ? 25 : 0;
 
     protected override int JobMpCost(uint actionId) => actionId switch
     {
@@ -127,7 +132,7 @@ public sealed class PictomancerCombat : CasterCombatBase
 
     protected override JobHit? ApplyJob(uint actionId, bool hasTarget, bool hardcast)
     {
-        if (actionId is >= 34650 and <= 34663 && HasBuff(StarryMuse)) ConsumeStack(Hyperphantasia);
+        if (Haste(actionId) > 0) ConsumeStack(Hyperphantasia);
         if (actionId is 34653 or 34654 or 34655 or 34659 or 34660 or 34661) ConsumeStack(SubtractivePalette);
         switch (actionId)
         {
@@ -142,11 +147,11 @@ public sealed class PictomancerCombat : CasterCombatBase
             case 34652 or 34658:
                 ClearBuff(AetherhuesII);
                 palette = Math.Min(100, palette + 25);
-                paint = Math.Min(5, paint + 1);
+                if (Level >= 80) paint = Math.Min(5, paint + 1);
                 return Hit(actionId);
             case 34655 or 34661:
                 ClearBuff(AetherhuesII);
-                paint = Math.Min(5, paint + 1);
+                if (Level >= 80) paint = Math.Min(5, paint + 1);
                 return Hit(actionId);
             case 34662:
                 paint--;
@@ -182,7 +187,7 @@ public sealed class PictomancerCombat : CasterCombatBase
                 landscapeCanvas = false;
                 Buff(StarryMuse, 20);
                 Buff(SubtractiveSpectrum, 30);
-                Buff(Hyperphantasia, 30, 5);
+                if (Level >= 82) Buff(Hyperphantasia, 30, 5); // trait 546
                 return null;
             case 34676:
                 ClearBuff(MoogleReadyStatus);
@@ -196,7 +201,10 @@ public sealed class PictomancerCombat : CasterCombatBase
                 Buff(SubtractivePalette, double.PositiveInfinity, 3);
                 Buff(MonochromeTones, double.PositiveInfinity);
                 return null;
-            case 34684: Buff(Smudge, 5); return null;
+            case 34684:
+                Buff(Smudge, 5);
+                Move(JobMoveKind.Forward, 15);
+                return null;
             case 34685: Buff(TemperaCoat, 10); return null;
             case 34686:
                 ClearBuff(TemperaCoat);

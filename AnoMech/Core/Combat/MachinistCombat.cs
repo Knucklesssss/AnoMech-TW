@@ -7,8 +7,8 @@ namespace AnoMech.Core.Combat;
 public sealed class MachinistCombat : RangedCombatBase
 {
     private const ushort Reassembled = 851, Overheated = 2688, Wildfire = 1946, Flamethrower = 1205, Hypercharged = 3864, Tactician = 1951;
-    // Client text: Automaton Queen's runtime is a flat 12 s, regardless of banked Battery.
-    private const double QueenSeconds = 12;
+    // Client text: a flat runtime regardless of banked Battery, 12 s for Automaton Queen and 9 s for Rook Autoturret.
+    private double QueenSeconds => Level >= 80 ? 12 : 9;
     private int heat;
     private int battery;
     private int lastBattery;
@@ -85,7 +85,7 @@ public sealed class MachinistCombat : RangedCombatBase
                 ClearCombo();
                 return new JobHit(actionId, false, false);
             case 25786:
-                GainHeat(10);
+                GainHeat(Level >= 82 ? 10 : 5);
                 return new JobHit(actionId, true, false);
             case 16500 or 25788:
                 GainBattery(20);

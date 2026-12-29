@@ -153,7 +153,7 @@ public sealed class DarkKnightCombat : TankCombatBase
                 GainMp(CarveMp);
                 break;
             case 3624:
-                Timing.Reduce(8, 5);
+                if (Level >= 84) Timing.Reduce(8, 5);
                 break;
         }
         return new JobHit(actionId, isAoe, actionId == 36926);

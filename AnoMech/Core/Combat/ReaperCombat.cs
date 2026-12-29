@@ -128,10 +128,10 @@ public sealed class ReaperCombat : MeleeCombatBase
             case 24377:
                 if (Continue(ComboAction == 24376, 0)) GainSoul(10);
                 return Strike(actionId, true, hasTarget);
-            case 24378: ClearCombo(); return Strike(actionId, false, hasTarget);
-            case 24379: ClearCombo(); return Strike(actionId, true, hasTarget);
-            case 24380: GainSoul(50); ClearCombo(); return Strike(actionId, false, hasTarget);
-            case 24381: GainSoul(50); ClearCombo(); return Strike(actionId, true, hasTarget);
+            case 24378: return Strike(actionId, false, hasTarget);
+            case 24379: return Strike(actionId, true, hasTarget);
+            case 24380: GainSoul(50); return Strike(actionId, false, hasTarget);
+            case 24381: GainSoul(50); return Strike(actionId, true, hasTarget);
 
             // Trait 384: each Soul Reaver spender banks ten Shroud.
             case 24382:
@@ -139,59 +139,49 @@ public sealed class ReaperCombat : MeleeCombatBase
                 Buff(EnhancedGallows, 60);
                 ClearBuff(EnhancedGibbet);
                 GainShroud(10);
-                ClearCombo();
                 return Strike(actionId, false, hasTarget);
             case 24383:
                 ConsumeStack(SoulReaver);
                 Buff(EnhancedGibbet, 60);
                 ClearBuff(EnhancedGallows);
                 GainShroud(10);
-                ClearCombo();
                 return Strike(actionId, false, hasTarget);
             case 24384:
                 ConsumeStack(SoulReaver);
                 GainShroud(10);
-                ClearCombo();
                 return Strike(actionId, true, hasTarget);
 
             case 24385:
                 ClearBuff(ImmortalSacrifice);
                 Buff(IdealHost, 30);
-                ClearCombo();
                 return Strike(actionId, true, hasTarget);
             case 24386:
-                ClearBuff(EnhancedHarpe);
+                if (ConsumeBuff(EnhancedHarpe)) Timing.Reduce(5, 5);
                 GainSoul(10);
-                ClearCombo();
                 return Strike(actionId, false, hasTarget);
-            case 24387: Buff(Soulsow, double.PositiveInfinity); ClearCombo(); return null;
+            case 24387: Buff(Soulsow, double.PositiveInfinity); return null;
             case 24388:
                 ClearBuff(Soulsow);
                 GainSoul(10);
-                ClearCombo();
                 return Strike(actionId, true, hasTarget);
 
             case 24395:
                 SpendLemure();
                 Buff(EnhancedCrossReaping, 30);
                 ClearBuff(EnhancedVoidReaping);
-                ClearCombo();
                 return Strike(actionId, false, hasTarget);
             case 24396:
                 SpendLemure();
                 Buff(EnhancedVoidReaping, 30);
                 ClearBuff(EnhancedCrossReaping);
-                ClearCombo();
                 return Strike(actionId, false, hasTarget);
             case 24397:
                 SpendLemure();
-                ClearCombo();
                 return Strike(actionId, true, hasTarget);
             case 24398:
                 lemure = 0;
                 voidShroud = 0;
                 ClearBuff(Enshrouded);
-                ClearCombo();
                 return Strike(actionId, true, hasTarget);
 
             case 24389 or 24390 or 24391 or 24392:
@@ -253,7 +243,8 @@ public sealed class ReaperCombat : MeleeCombatBase
     }
 
     private void GainSoul(int amount) => soul = Math.Min(MaxSoul, soul + amount);
-    private void GainShroud(int amount) => shroud = Math.Min(MaxShroud, shroud + amount);
+    // Trait 384.
+    private void GainShroud(int amount) => shroud = Level >= 80 ? Math.Min(MaxShroud, shroud + amount) : 0;
 
     protected override void AdvanceJob(double seconds)
     {

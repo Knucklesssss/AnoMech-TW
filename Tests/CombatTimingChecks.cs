@@ -13,6 +13,7 @@ internal static class CombatTimingChecks
         InvalidInputsAreRejectedBeforeMutation();
         ChargeGroupContractCannotChange();
         SingleChargeGroupTakesEachUsesRecast();
+        RunningRollKeepsItsRecast();
         ReadinessInspectionDoesNotRegisterGroups();
         RechargeReductionRecoversSerialChargesWithoutFutureCredit();
         RemainingNeverExceedsRecastAfterFloatRounding();
@@ -126,6 +127,20 @@ internal static class CombatTimingChecks
         if (!timing.IsAvailable(58, 2.5, 1) || !timing.TryUse(58, 2.5, 1, 0) || Math.Abs(timing.Remaining(58) - 2.5) > 1e-9)
             throw new Exception("The same single-charge group must accept the next use's 2.5 s recast.");
         ExpectContractRejected(() => timing.Charges(58, 2.5, 2));
+    }
+
+    // The hotbar sweep is drawn over this: haste gained mid-roll shortens the next roll, not the one running.
+    private static void RunningRollKeepsItsRecast()
+    {
+        var timing = new CombatTiming();
+        if (timing.Recast(58, 2) != 2) throw new Exception("A group never used has the recast its next use would take.");
+        timing.TryUse(58, 2.5, 1, 0);
+        timing.Advance(1);
+        if (timing.Recast(58, 2) != 2.5 || timing.Remaining(58) != 1.5)
+            throw new Exception("A running roll must keep the recast it began with.");
+        timing.Advance(1.5);
+        timing.TryUse(58, 2, 1, 0);
+        if (timing.Recast(58, 2.5) != 2) throw new Exception("The next roll must run on its own recast.");
     }
 
     private static void ChargeGroupContractCannotChange()

@@ -57,6 +57,9 @@ public sealed class CombatTiming
         return Math.Clamp(state.NextChargeAt - now, 0, state.Recast);
     }
 
+    // What the last use took, which for a single-charge group may not be what the next one will.
+    public double Recast(int group, double unused) => groups.TryGetValue(group, out var state) ? state.Recast : unused;
+
     public bool IsAvailable(int group, double recast, int maxCharges)
     {
         Validate(group, nameof(group));

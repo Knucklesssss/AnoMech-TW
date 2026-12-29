@@ -14,6 +14,7 @@ internal static class SyncedCombatChecks
         Midare();
         Buttons();
         Contracts();
+        LaterTraits();
         Check(JobCombatRegistry.Find(21, 80) == null, "Only 70 and 90 are supported.");
         Check(JobCombatRegistry.Find(21, 90)!.CreateRules(2.5) is WarriorCombat, "Level 90 must keep its own rules.");
         Console.WriteLine("PASS: all jobs synced to 70 name only actions they have there, never run out of buttons, and keep their role actions.");
@@ -113,6 +114,19 @@ internal static class SyncedCombatChecks
             "At 70 the chakra button must land The Forbidden Chakra, then be Meditation again.");
         monk.TryUse(7394, false, false, true);
         Check(monk.Adjust(7394) == 7394, "Earth's Reply is not learned at 70.");
+        var finisher = Synced<DragoonCombat>(22);
+        foreach (var (thrusts, last) in new (uint[], uint)[] { ([75, 78, 84], 3554), ([75, 87, 88], 3556) })
+        {
+            foreach (var id in thrusts) Press(finisher, id);
+            Press(finisher, last);
+            Check(finisher.Adjust(3554) == 36952 && finisher.Adjust(3556) == 36952 && finisher.IsHighlighted(last), $"{last} must turn both finishers into Drakesbane.");
+            Press(finisher, last);
+            Check(finisher.Adjust(last) == last && finisher.Adjust(75) == 75 && finisher.ComboAction == 0, "Drakesbane must end the combo without Draconian Fire at 70.");
+        }
+        var pictomancer = Synced<PictomancerCombat>(42);
+        pictomancer.BeginCast(34650, true, true, true);
+        pictomancer.CompleteCast(true, true, true, out _);
+        Check(pictomancer.Adjust(34653) == 34654 && pictomancer.Adjust(34659) == 34660, "The subtractive buttons must follow Aetherhues.");
         var dragoon = JobCombatRegistry.Find(22, 70)!.CreateRules(2.5);
         foreach (var (first, then) in new (uint, uint)[] { (92, 7399), (3555, 7400) })
         {
@@ -121,6 +135,91 @@ internal static class SyncedCombatChecks
             Check(dragoon.TryUse(first, true, true, true) is { } b && b.ActionId == then && dragoon.Adjust(first) == first, $"{first} must turn into {then}, once.");
             dragoon.Advance(1);
         }
+    }
+
+    // Gauges, stacks and procs a trait after 70 gives.
+    private static void LaterTraits()
+    {
+        var war = Synced<WarriorCombat>(21);
+        Press(war, 52);
+        Check(war.Rules is WarriorCombat { Beast: 50, Chaos: false } && war.Adjust(49) == 3549, "Infuriate must give only the gauge at 70.");
+        Press(war, 38);
+        Press(war, 49);
+        Check(((WarriorCombat)war.Rules).Beast == 50, "Fell Cleave under Inner Release must be free after Infuriate.");
+        Press(war, 41); Press(war, 16462);
+        Check(((WarriorCombat)war.Rules).Beast == 50, "Mythril Tempest gives no gauge at 70.");
+
+        var gnb = Synced<GunbreakerCombat>(37);
+        for (var i = 0; i < 3; i++) { Press(gnb, 16137); Press(gnb, 16139); Press(gnb, 16145); }
+        Check(((GunbreakerCombat)gnb.Rules).Cartridges == 2, "The Powder Gauge holds two cartridges at 70.");
+
+        var pld = Synced<PaladinCombat>(19);
+        Press(pld, 7381); Press(pld, 16457);
+        Check(!pld.HasActiveStatus(2673), "Prominence gives no Divine Might at 70.");
+
+        var ninja = Synced<NinjaCombat>(30);
+        Press(ninja, 2240); Press(ninja, 2242); Press(ninja, 2255);
+        Check(((NinjaCombat)ninja.Rules).Ninki == 15, "Aeolian Edge gives 5 Ninki at 70.");
+
+        var samurai = Synced<SamuraiCombat>(34);
+        Press(samurai, 7477); Press(samurai, 7480);
+        samurai.BeginCast(7867, true, true, true);
+        samurai.Advance(2.5);
+        samurai.CompleteCast(true, true, true, out _);
+        Press(samurai, 7498);
+        Check(samurai.Rules is SamuraiCombat { Meditation: 0, Kaeshi: 0, Sen: 0 }
+              && samurai.Statuses().Single(s => s.Id == 1232).Remaining is > 0 and <= 4, "Iaijutsu banks nothing at 70, and Third Eye lasts 4 s.");
+
+        var reaper = Synced<ReaperCombat>(39);
+        for (var i = 0; i < 5; i++) Press(reaper, 24373);
+        Press(reaper, 24389); Press(reaper, 24382);
+        Check(((ReaperCombat)reaper.Rules).Shroud == 0, "Gibbet gives no Shroud at 70.");
+
+        var viper = Synced<ViperCombat>(41);
+        Press(viper, 34620); Press(viper, 34621); Press(viper, 34622);
+        Check(viper.Rules is ViperCombat { SerpentOffering: 0, RattlingCoil: 0 } && viper.Adjust(35921) == 35921,
+            "The coils fill no gauge and arm no Twinfang at 70.");
+
+        var bard = Synced<BardCombat>(23);
+        bard.Rules.Roll = () => 0.3;
+        Press(bard, 97); Press(bard, 7406);
+        Check(!bard.HasActiveStatus(3861), "Hawk's Eye is a 20% proc of Heavy Shot alone at 70.");
+        bard.Rules.Roll = () => 0.1;
+        Press(bard, 7406);
+        Check(!bard.HasActiveStatus(3861), "Caustic Bite must not proc Hawk's Eye at 70.");
+        Press(bard, 114); Press(bard, 3558);
+        Check(bard.Rules is BardCombat { SoulVoice: 0, Codas: 0 }, "Songs fill no Soul Voice and no Coda at 70.");
+
+        var machinist = Synced<MachinistCombat>(31);
+        Press(machinist, 2870);
+        Check(((MachinistCombat)machinist.Rules).Heat == 5, "Spread Shot gives 5 Heat at 70.");
+
+        var dancer = Synced<DancerCombat>(38);
+        Press(dancer, 15997);
+        for (var i = 0; i < 2; i++) Press(dancer, new uint[] { 15999, 16000, 16001, 16002 }.First(dancer.IsHighlighted));
+        Press(dancer, 15997); Press(dancer, 15989);
+        Check(((DancerCombat)dancer.Rules).EspritGauge == 0, "Esprit is not learned at 70.");
+
+        var black = Synced<BlackMageCombat>(25);
+        Check(black.CastTime(7422) == 2, "Foul has a 2 s cast at 70.");
+        black.BeginCast(154, true, true, true);
+        black.CompleteCast(true, true, true, out _);
+        black.Advance(70);
+        Check(((BlackMageCombat)black.Rules).Polyglot == 1, "Polyglot holds one stack at 70.");
+    }
+
+    private static SyncedCombat Synced<T>(byte job) where T : JobCombatBase
+    {
+        var synced = (SyncedCombat)JobCombatRegistry.Find(job, 70)!.CreateRules(2.5);
+        Check(synced.Rules is T, $"Job {job} has the wrong rules.");
+        return synced;
+    }
+
+    private static void Press(SyncedCombat model, uint id)
+    {
+        Check(model.CanUse(id, true, true, true), $"{id} must be usable at 70: {model.DebugState}");
+        model.TryUse(id, true, true, true);
+        model.Advance(3);
     }
 
     private static void Contracts()

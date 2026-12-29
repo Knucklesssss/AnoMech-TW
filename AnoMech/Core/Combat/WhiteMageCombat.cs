@@ -40,18 +40,17 @@ public sealed class WhiteMageCombat : HealerCombatBase
     protected override bool IsJobSelfAction(uint actionId)
         => actionId is not (25859 or 16532 or 16535);
 
+    protected override bool BlockedWhileBound(uint actionId) => actionId == 37008;
+
     protected override bool JobHighlighted(uint actionId) => actionId == 16535 && bloodLilies == 3;
 
-    protected override double JobCastTime(uint actionId)
+    protected override double JobCastTime(uint actionId) => actionId switch
     {
-        var scale = HasBuff(PresenceOfMind) ? 0.8 : 1;
-        return actionId switch
-        {
-            25859 or 25860 or 120 => 1.5 * scale,
-            135 or 131 or 124 or 133 => 2 * scale,
-            _ => 0,
-        };
-    }
+        25859 or 25860 or 120 => 1.5,
+        135 or 131 or 124 or 133 => 2,
+        _ => 0,
+    };
+    protected override int Haste(uint actionId) => HasBuff(PresenceOfMind) ? 20 : 0;
 
     protected override int JobMpCost(uint actionId) => HasBuff(ThinAir) ? 0 : SheetMpCost(actionId);
 
@@ -81,7 +80,7 @@ public sealed class WhiteMageCombat : HealerCombatBase
             case 137: Buff(Regen, 18); return null;
             case 16531 or 16534:
                 lilies--;
-                bloodLilies = Math.Min(3, bloodLilies + 1);
+                if (Level >= 74) bloodLilies = Math.Min(3, bloodLilies + 1);
                 return null;
             case 16535:
                 bloodLilies = 0;
@@ -97,6 +96,7 @@ public sealed class WhiteMageCombat : HealerCombatBase
             case 28509: ClearBuff(Liturgy); return null;
             case 136: Buff(PresenceOfMind, 15); return null;
             case 7430: Buff(ThinAir, 12); return null;
+            case 37008: Move(JobMoveKind.Forward, 15); return null;
             case 25859 or 16532: return new JobHit(actionId, false, false);
             case 25860: return hasTarget ? new JobHit(actionId, true, false) : null;
         }

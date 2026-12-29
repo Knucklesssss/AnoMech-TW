@@ -7,9 +7,9 @@ namespace AnoMech.Core.Combat;
 // Rules from docs/client-data/BLM-90.md.
 public sealed class BlackMageCombat : CasterCombatBase
 {
-    private const ushort Firestarter = 165, Manaward = 168, LeyLines = 737, Triplecast = 1211, Thunderhead = 3870;
+    private const ushort Firestarter = 165, Manaward = 168, LeyLines = 737, CircleOfPower = 738, Triplecast = 1211, Thunderhead = 3870;
     private const double PolyglotSeconds = 30;
-    private const int MaxPolyglot = 2;
+    private int MaxPolyglot => Level >= 80 ? 2 : 1;
     // Client trait text (296/458/459): ice spells cast in Umbral Ice restore MP, 2500/5000/10000 by stack.
     private static readonly int[] UmbralSoulMp = [0, 2500, 5000, 10000];
     private int element;
@@ -28,7 +28,7 @@ public sealed class BlackMageCombat : CasterCombatBase
     protected override IReadOnlyList<uint> JobActions { get; } =
         [141, 142, 25794, 149, 152, 153, 154, 155, 156, 157, 158, 159, 162, 3573, 3576, 3577, 7419, 7420, 7421, 7422, 16505,
          16506, 16507, 25795, 25796, 25797];
-    protected override IReadOnlyList<ushort> JobStatusIds { get; } = [Firestarter, Manaward, LeyLines, Triplecast, Thunderhead];
+    protected override IReadOnlyList<ushort> JobStatusIds { get; } = [Firestarter, Manaward, LeyLines, CircleOfPower, Triplecast, Thunderhead];
     protected override string JobDebugState => $"element={element} hearts={hearts} polyglot={polyglot}/{polyglotTimer:0.0} paradox={paradox}";
 
     protected override int MpTickAmount => element > 0 ? 0 : base.MpTickAmount;
@@ -46,9 +46,10 @@ public sealed class BlackMageCombat : CasterCombatBase
     };
 
     public override bool IsGapCloser(uint actionId) => actionId == 155;
+    protected override bool BlockedWhileBound(uint actionId) => actionId is 155 or 7419;
+    protected override int Haste(uint actionId) => HasBuff(CircleOfPower) ? 15 : 0;
     protected override uint ComboFrom(uint actionId) => 0;
 
-    // Aetherial Manipulation targets a party member; the dash is not simulated.
     protected override bool IsJobSelfAction(uint actionId)
         => actionId is 149 or 157 or 158 or 3573 or 7419 or 7421 or 16506 or 25796;
 
@@ -63,7 +64,8 @@ public sealed class BlackMageCombat : CasterCombatBase
             141 or 142 or 159 or 162 or 3576 or 3577 or 16505 => 2.0,
             25794 or 25795 => 3.0,
             152 or 154 => 3.5,
-            // Foul (7422) is instant per trait 461 ("穢濁效果提高", level 80: 發動穢濁不需要詠唱時間), so it stays out of this switch and falls to 0.
+            // Trait 461 ("穢濁效果提高", level 80: 發動穢濁不需要詠唱時間).
+            7422 => Level >= 80 ? 0 : 2,
             _ => 0.0,
         };
         // Trait 459 ("極性精通III", level 35) states the opposite element's cast time is halved at full stacks.
@@ -171,11 +173,15 @@ public sealed class BlackMageCombat : CasterCombatBase
                 SetElement(3);
                 hearts = 3;
                 Buff(Thunderhead, double.PositiveInfinity);
-                paradox = true;
+                paradox = Level >= 90;
                 return null;
             case 149: SetElement(element > 0 ? -1 : 1); return null;
             case 7421: Buff(Triplecast, 15, 3); return null;
-            case 3573: Buff(LeyLines, 20); return null;
+            case 3573:
+                Buff(LeyLines, 20);
+                Move(JobMoveKind.Stay, marksReturn: true);
+                return null;
+            case 7419: Move(JobMoveKind.ReturnPoint); return null;
             case 157: Buff(Manaward, 20); return null;
             case 155: return new JobHit(actionId, false, true);
             case 156: return new JobHit(actionId, false, false);
@@ -187,7 +193,7 @@ public sealed class BlackMageCombat : CasterCombatBase
     {
         if (next == element) return;
         // ponytail: Paradox from switching at full stacks per the commonly cited 7.x rule; the client text only names the crystal.
-        if (element == -3 && hearts == 3 && next > 0 || element == 3 && next < 0) paradox = true;
+        if (element == -3 && hearts == 3 && next > 0 || element == 3 && next < 0) paradox = Level >= 90;
         if (next != 0 && Math.Sign(next) != Math.Sign(element)) Buff(Thunderhead, double.PositiveInfinity);
         if (next == 0) polyglotTimer = 0;
         element = next;
@@ -195,6 +201,8 @@ public sealed class BlackMageCombat : CasterCombatBase
 
     protected override void AdvanceCaster(double seconds)
     {
+        if (HasBuff(LeyLines) && AtReturnPoint) Buff(CircleOfPower, double.PositiveInfinity);
+        else ClearBuff(CircleOfPower);
         if (element == 0) return;
         for (polyglotTimer += seconds; polyglotTimer >= PolyglotSeconds; polyglotTimer -= PolyglotSeconds)
             polyglot = Math.Min(MaxPolyglot, polyglot + 1);
@@ -209,6 +217,7 @@ public sealed class BlackMageCombat : CasterCombatBase
         paradox = false;
         ClearBuff(Firestarter);
         ClearBuff(Thunderhead);
+        ClearBuff(CircleOfPower);
     }
 
     protected override (int Group, double Recast, int Charges) JobTimingContract(uint actionId) => actionId switch

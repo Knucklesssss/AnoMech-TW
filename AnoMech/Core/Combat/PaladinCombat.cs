@@ -137,7 +137,7 @@ public sealed class PaladinCombat : TankCombatBase
                 return null;
             case 7382:
                 oath -= 50;
-                Buff(Intervention, 8);
+                Buff(Intervention, Level >= 82 ? 8 : 6);
                 Buff(KnightsResolve, 4);
                 Buff(KnightsBenediction, 12);
                 return null;
@@ -179,11 +179,14 @@ public sealed class PaladinCombat : TankCombatBase
                 SetCombo(7381);
                 break;
             case 16457 when ComboAction == 7381:
-                GainMp(ProminenceMp);
-                Buff(DivineMight, 30);
+                if (Level >= 72)
+                {
+                    GainMp(ProminenceMp);
+                    Buff(DivineMight, 30);
+                }
                 ClearCombo();
                 break;
-            case 15 or 3539 or 16457:
+            case 15 or 3539 or 16457 or 16:
                 ClearCombo();
                 break;
             case 16459:

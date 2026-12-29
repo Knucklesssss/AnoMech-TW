@@ -58,7 +58,8 @@ public sealed class DancerCombat : RangedCombatBase
         };
     }
 
-    public override bool IsGapCloser(uint actionId) => actionId == 16010;
+    public override bool IsGapCloser(uint actionId) => false;
+    protected override bool BlockedWhileBound(uint actionId) => actionId == 16010;
     protected override uint ComboFrom(uint actionId) => actionId switch { 15990 => 15989, 15994 => 15993, _ => 0 };
 
     // Closed Position only toggles the player's own status; the partner is not simulated.
@@ -178,6 +179,7 @@ public sealed class DancerCombat : RangedCombatBase
                 Buff(Devilment, 20);
                 Buff(FlourishingStarfall, 20);
                 return null;
+            case 16010: Move(JobMoveKind.Forward, 10); return null;
             case 16012: Buff(ShieldSamba, 15); return null;
             case 16013:
                 Buff(FlourishingSymmetry, 30);
@@ -204,7 +206,7 @@ public sealed class DancerCombat : RangedCombatBase
     // (+10 for Reverse Cascade/Fountainfall/Rising Windmill/Bloodshower), only while Esprit status is up.
     private void GainEsprit(int amount)
     {
-        if (HasBuff(EspritStatus)) esprit = Math.Min(100, esprit + amount);
+        if (Level >= 76 && HasBuff(EspritStatus)) esprit = Math.Min(100, esprit + amount);
     }
 
     private void GainFeatherChance()

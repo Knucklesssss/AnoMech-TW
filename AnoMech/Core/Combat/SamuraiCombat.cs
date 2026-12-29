@@ -8,7 +8,8 @@ public sealed class SamuraiCombat : MeleeCombatBase
 {
     // Meikyo Shisui is 1233, the three-stack combo row; 1320 is the cleanse-immunity row of the same name.
     private const ushort Meditate = 1231, ThirdEye = 1232, MeikyoShisui = 1233, Fugetsu = 1298, Fuka = 1299,
-        OgiNamikiriReady = 2959, TsubameFiveSwords = 3852, TsubameMidare = 4216, Tengentsu = 3853;
+        OgiNamikiriReady = 2959, TsubameFiveSwords = 3852, TsubameMidare = 4216, Tengentsu = 3853,
+        EnhancedEnpi = 1236;
 
     private const int Setsu = 1, Getsu = 2, Ka = 4;
     private const int MaxKenki = 100, MaxMeditation = 3;
@@ -31,7 +32,7 @@ public sealed class SamuraiCombat : MeleeCombatBase
          7867, 7489, 7488, 7487, 16483, 16485, 16486, 25782, 25781,
          7490, 7491, 7492, 7493, 7495, 7496, 7497, 36962, 7499, 16481, 16482, 16487];
     protected override IReadOnlyList<ushort> JobStatusIds { get; } =
-        [Meditate, ThirdEye, MeikyoShisui, Fugetsu, Fuka, OgiNamikiriReady, TsubameFiveSwords, TsubameMidare, Tengentsu];
+        [Meditate, ThirdEye, MeikyoShisui, Fugetsu, Fuka, OgiNamikiriReady, TsubameFiveSwords, TsubameMidare, Tengentsu, EnhancedEnpi];
     protected override string JobDebugState
         => $"kenki={kenki} sen={sen} meditation={meditation} kaeshi={kaeshi}";
 
@@ -46,14 +47,15 @@ public sealed class SamuraiCombat : MeleeCombatBase
 
     public override double CastTime(uint actionId) => actionId switch
     {
-        // Trait 277 shortens every iaijutsu, and Ogi Namikiri shares that cast.
-        7489 or 7488 or 7487 => 1.3,
-        25781 => 1.8,
+        // Trait 277 gives them all a flat 1.3 s, which Fuka leaves alone.
+        7489 or 7488 or 7487 or 25781 => Level >= 74 ? 1.3 : Hasten(actionId, 1.8),
         _ => 0,
     };
+    // Trait 278.
+    protected override int Haste(uint actionId) => !HasBuff(Fuka) ? 0 : Level >= 78 ? 13 : 10;
 
-    public override bool IsGapCloser(uint actionId) => false;
-    protected override bool BlockedWhileBound(uint actionId) => actionId == 7493;
+    public override bool IsGapCloser(uint actionId) => actionId == 7492;
+    protected override bool BlockedWhileBound(uint actionId) => actionId is 7492 or 7493;
 
     protected override uint ComboFrom(uint actionId) => actionId switch
     {
@@ -126,37 +128,30 @@ public sealed class SamuraiCombat : MeleeCombatBase
             case 7485:
                 if (Combo(ComboAction == 25780, 0)) { Buff(Fuka, 40); GainSen(Ka); GainKenki(10); }
                 return Weaponskill(actionId, true, hasTarget);
-            case 7486: GainKenki(10); return Weaponskill(actionId, false, hasTarget);
+            case 7486: ClearBuff(EnhancedEnpi); GainKenki(10); return Weaponskill(actionId, false, hasTarget);
 
             // Iaijutsu spends every Sen and banks Meditation. Trait 277 arms Tsubame-gaeshi for all but Higanbana.
             case 7489:
                 sen = 0;
                 GainMeditation();
-                ClearCombo();
                 return Iaijutsu(actionId, false, hasTarget);
             case 7488:
                 sen = 0;
                 GainMeditation();
-                Buff(TsubameFiveSwords, 30);
-                kaeshi = 16485;
-                ClearCombo();
+                ArmTsubame(TsubameFiveSwords, 16485);
                 return Iaijutsu(actionId, true, hasTarget);
             case 7487:
                 sen = 0;
                 GainMeditation();
-                Buff(TsubameMidare, 30);
-                kaeshi = 16486;
-                ClearCombo();
+                ArmTsubame(TsubameMidare, 16486);
                 return Iaijutsu(actionId, false, hasTarget);
             case 16485 or 16486 or 25782:
                 ClearKaeshi();
-                ClearCombo();
                 return Iaijutsu(actionId, actionId == 16485, hasTarget);
             case 25781:
                 ClearBuff(OgiNamikiriReady);
                 // The client gates 回返斬浪 by having used Ogi Namikiri, not by a documented status row.
                 kaeshi = 25782;
-                ClearCombo();
                 return Iaijutsu(actionId, true, hasTarget);
 
             case 7490 or 7491 or 7496 or 16481:
@@ -164,17 +159,18 @@ public sealed class SamuraiCombat : MeleeCombatBase
                 return hasTarget ? new JobHit(actionId, actionId is 7491 or 7496, false) : null;
             case 7492:
                 kenki -= 10;
-                return hasTarget ? new JobHit(actionId, false, false) : null;
+                return hasTarget ? new JobHit(actionId, false, true) : null;
             case 7493:
                 kenki -= 10;
                 Move(JobMoveKind.Backward, 10);
+                Buff(EnhancedEnpi, 15);
                 return hasTarget ? new JobHit(actionId, false, false) : null;
             case 7495:
                 GainKenki(10 * SenCount());
                 sen = 0;
                 return null;
             case 7497: Buff(Meditate, 15); return null;
-            case 36962: Buff(ThirdEye, 15); Buff(Tengentsu, 4); return null;
+            case 36962: Buff(ThirdEye, Level >= 82 ? 15 : 4); Buff(Tengentsu, 4); return null;
             case 7499: Buff(MeikyoShisui, 20, 3); return null;
             case 16482:
                 GainKenki(50);
@@ -209,6 +205,14 @@ public sealed class SamuraiCombat : MeleeCombatBase
         return success;
     }
 
+    // Trait 277.
+    private void ArmTsubame(ushort ready, uint repeat)
+    {
+        if (Level < 74) return;
+        Buff(ready, 30);
+        kaeshi = repeat;
+    }
+
     private void ClearKaeshi()
     {
         kaeshi = 0;
@@ -219,7 +223,8 @@ public sealed class SamuraiCombat : MeleeCombatBase
     private void GainSen(int flag) => sen |= flag;
     private int SenCount() => (sen & Setsu) / Setsu + ((sen & Getsu) >> 1) + ((sen & Ka) >> 2);
     private void GainKenki(int amount) => kenki = Math.Min(MaxKenki, kenki + amount);
-    private void GainMeditation() => meditation = Math.Min(MaxMeditation, meditation + 1);
+    // Learned with Shoha at 80.
+    private void GainMeditation() => meditation = Level >= 80 ? Math.Min(MaxMeditation, meditation + 1) : 0;
 
     protected override void AdvanceJob(double seconds)
     {

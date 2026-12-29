@@ -21,7 +21,7 @@ public sealed class DragoonCombat : MeleeCombatBase
     public bool DraconianFireReady => HasBuff(DraconianFire);
 
     protected override IReadOnlyList<uint> JobActions { get; } =
-        [75, 78, 25771, 3554, 87, 25772, 3556, 86, 7397, 16477, 16479, 25770, 90,
+        [75, 78, 25771, 3554, 87, 25772, 3556, 36952, 86, 7397, 16477, 16479, 25770, 90,
          83, 85, 3557, 16478, 94, 96, 3555, 7400, 7399, 16480, 25773, 36951];
     protected override IReadOnlyList<ushort> JobStatusIds { get; } =
         [LifeSurge, PowerSurge, LanceCharge, BattleLitany, DiveReady, DraconianFire, FirstmindsFocusStatus,
@@ -37,8 +37,11 @@ public sealed class DragoonCombat : MeleeCombatBase
         3555 => HasBuff(NastrondReady) ? 7400u : 3555,
         75 => HasBuff(DraconianFire) ? 16479u : 75,  // trait 247
         86 => HasBuff(DraconianFire) ? 25770u : 86,  // trait 435
+        3554 or 3556 when DrakesbaneReady => 36952,
         _ => actionId,
     };
+
+    private bool DrakesbaneReady => ComboAction is 3554 or 3556;
 
     public override bool IsGapCloser(uint actionId) => actionId is 96 or 16480 or 36951;
     protected override bool BlockedWhileBound(uint actionId) => actionId is 94 or 96 or 16480 or 36951;
@@ -64,6 +67,7 @@ public sealed class DragoonCombat : MeleeCombatBase
         7400 => HasBuff(NastrondReady),
         16480 => HasBuff(LifeOfTheDragon),
         25773 => firstminds >= 2,
+        36952 => DrakesbaneReady,
         _ => true,
     };
 
@@ -77,6 +81,7 @@ public sealed class DragoonCombat : MeleeCombatBase
         7400 => HasBuff(NastrondReady),
         16480 => HasBuff(LifeOfTheDragon),
         25773 => firstminds >= 2,
+        36952 => DrakesbaneReady,
         _ => false,
     };
 
@@ -95,7 +100,7 @@ public sealed class DragoonCombat : MeleeCombatBase
                 Continue(ComboAction == 78, 25771);
                 return Weaponskill(actionId, false, hasTarget);
             case 3554:
-                Continue(ComboAction == 25771, 0);
+                Continue(ComboAction == 25771, 3554);
                 return Weaponskill(actionId, false, hasTarget);
             case 87:
                 if (Continue(ComboAction is 75 or 16479, 87)) Buff(PowerSurge, 30);
@@ -104,8 +109,14 @@ public sealed class DragoonCombat : MeleeCombatBase
                 Continue(ComboAction == 87, 25772);
                 return Weaponskill(actionId, false, hasTarget);
             case 3556:
-                Continue(ComboAction == 25772, 0);
+                Continue(ComboAction == 25772, 3556);
                 return Weaponskill(actionId, false, hasTarget);
+            case 36952:
+                ClearCombo();
+                var drakesbane = Weaponskill(actionId, false, hasTarget);
+                // Trait 247.
+                if (Level >= 76) Buff(DraconianFire, 30);
+                return drakesbane;
 
             case 86 or 25770:
                 if (actionId == 25770) GainFirstminds();
@@ -123,7 +134,6 @@ public sealed class DragoonCombat : MeleeCombatBase
 
             case 90:
                 ClearBuff(EnhancedPiercingTalon);
-                ClearCombo();
                 return Weaponskill(actionId, false, hasTarget);
 
             case 83: Buff(LifeSurge, 5); return null;
@@ -161,7 +171,7 @@ public sealed class DragoonCombat : MeleeCombatBase
     private JobHit? Weaponskill(uint actionId, bool aoe, bool hasTarget)
     {
         ClearBuff(LifeSurge);
-        if (actionId is 75 or 78 or 25771 or 3554 or 87 or 25772 or 3556 or 16479 or 25770) ClearBuff(DraconianFire);
+        if (actionId is 75 or 78 or 25771 or 3554 or 87 or 25772 or 3556 or 36952 or 16479 or 25770) ClearBuff(DraconianFire);
         if (!hasTarget) return null;
         return new JobHit(actionId, aoe, false);
     }

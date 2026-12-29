@@ -200,6 +200,15 @@ internal static class MeleeCombatChecks
         Hit(nin, 25778);
         Check(!nin.CanUse(25778, true, true, true, checkTiming: false), "Forked Raiju must spend its Raiju Ready stack.");
 
+        // Three mudras cost one charge.
+        var suiton = new NinjaCombat();
+        Use(suiton, 2259);
+        Check(suiton.Adjust(2261) == 18806 && suiton.GetCooldown(2261) == (58, 0.5, 1), "A started sequence must turn the mudra buttons into the free ones.");
+        suiton.Advance(0.6); Use(suiton, 2261); suiton.Advance(0.6); Use(suiton, 2263); suiton.Advance(0.6);
+        Check(suiton.Adjust(2260) == 2271 && suiton.Timing.Charges(4, 20, 2) == 1, "Ten, Chi, Jin must spell Suiton for one charge.");
+        Hit(suiton, 2260);
+        Check(suiton.Adjust(2259) == 2259, "The ninjutsu must give the paid mudras back.");
+
         var rabbit = new NinjaCombat();
         Use(rabbit, 2259); rabbit.Advance(0.6); Use(rabbit, 2259); rabbit.Advance(0.6);
         Check(rabbit.Adjust(2260) == 2272, "An illegal mudra sequence must become Rabbit Medium.");
@@ -211,6 +220,7 @@ internal static class MeleeCombatChecks
         kassatsu.Advance(0.6);
         Use(kassatsu, 2261); kassatsu.Advance(0.6); Use(kassatsu, 2259); kassatsu.Advance(0.6);
         Check(kassatsu.Adjust(2260) == 16491, "Trait 250 must turn Katon into Goka Mekkyaku under Kassatsu.");
+        Check(kassatsu.Timing.Charges(4, 20, 2) == 2, "Kassatsu's mudras must cost no charge.");
         Hit(kassatsu, 2260, aoe: true);
         Check(kassatsu.Adjust(2260) == 2260 && kassatsu.Statuses().Single(s => s.Id == 497).Remaining == 0,
             "Kassatsu must be spent by the ninjutsu.");
@@ -344,6 +354,9 @@ internal static class MeleeCombatChecks
         Check(yaten.TryUse(7493, true, true, true) is not null && yaten.TakeMove() == new JobMove(JobMoveKind.Backward, 10, false),
             "Yaten must request a 10 y backward move.");
         Check(!yaten.CanUse(7493, true, true, true, bound: true, checkTiming: false), "Yaten must be refused while bound.");
+        yaten.Advance(1);
+        Check(yaten.IsGapCloser(7492) && yaten.TryUse(7492, true, true, true) is { GapCloser: true }
+              && !yaten.CanUse(7492, true, true, true, bound: true, checkTiming: false), "Gyoten must rush to its target, and not while bound.");
     }
 
 
@@ -453,6 +466,13 @@ internal static class MeleeCombatChecks
         Check(vpr.TryUse(35920, true, true, true) is { ActionId: 34634 }, "Death Rattle must resolve.");
         Check(vpr.Adjust(35920) == 35920, "Death Rattle must disarm Serpent's Tail.");
 
+        foreach (var (second, pair) in new (uint, (uint, uint))[] { (34606, (34610, 34611)), (34607, (34612, 34613)) })
+        {
+            var third = new ViperCombat();
+            Hit(third, 34607); Gcd(third); Hit(third, second); Gcd(third);
+            Check((third.Adjust(34606), third.Adjust(34607)) == pair, $"After {second}'s second fang the two buttons must be {pair}.");
+        }
+
         var aoe = new ViperCombat();
         Hit(aoe, 34614, aoe: true); Gcd(aoe);
         Check(aoe.Adjust(34614) == 34616, "The first steel fang must arm the second.");
@@ -466,15 +486,21 @@ internal static class MeleeCombatChecks
         Hit(coil, 34620);
         Check(coil.RattlingCoil == 1, "Vicewinder must give a Rattling Coil.");
         Check(coil.Adjust(35921) == 35921, "Twinblood must stay unarmed until the follow-up lands.");
-        Gcd(coil); Hit(coil, 34621);
+        coil.Advance(3); Hit(coil, 34621);
         Check(coil.SerpentOffering == 5 && coil.Adjust(35921) == 34636,
             "Hunter's Coil must give 5 Serpent Offering and arm Twinblood.");
         coil.Advance(1);
         Check(coil.TryUse(35921, true, true, true) is { ActionId: 34636 }, "Twinfang Bite must resolve.");
         Check(coil.Adjust(35922) == 34637, "Twinblood must allow its second use.");
+        Check(!coil.CanUse(34621, true, true, true, checkTiming: false) && coil.CanUse(34622, true, true, true, checkTiming: false),
+            "Each second coil lands once, the other one stays open.");
         Gcd(coil);
         Hit(coil, 34633, aoe: true);
         Check(coil.RattlingCoil == 0, "Uncoiled Fury must spend the Rattling Coil.");
+
+        var kept = new ViperCombat();
+        Hit(kept, 34606); Gcd(kept); Hit(kept, 34620); kept.Advance(3); Hit(kept, 34632);
+        Check(kept.Adjust(34606) == 34608, "The coils and Writhing Snap must not break the fang combo.");
 
         var reawaken = new ViperCombat();
         Check(!reawaken.CanUse(34626, true, true, true, checkTiming: false), "Reawaken needs 50 Serpent Offering.");
