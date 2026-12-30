@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using AnoMech.Core.Map;
 using AnoMech.Core.Native;
 using AnoMech.Core.SimObjects;
 using FFXIVClientStructs.FFXIV.Client.Game;
@@ -72,6 +73,23 @@ unsafe
         && !Statuses.Has((Character*)(&player), 800, new GameObjectId { ObjectId = 22 }),
         "A full array must not overwrite another caster or play an orphan gain effect.");
     Console.WriteLine("PASS: buff flags, source isolation, full slots, player VFX, NPC transformation and authoritative lifetime.");
+
+    HousingManager housing = default;
+    HousingManager.Current = &housing;
+    HouseFurniture.TakeAway();
+    HouseFurniture.PutBack();
+    IndoorTerritory house = default;
+    housing.IndoorTerritory = &house;
+    house.FurnitureManager.State = 4;
+    HouseFurniture.TakeAway();
+    Check(house.FurnitureManager.State == 0, "The house must take its furniture away before the arena loads.");
+    HouseFurniture.PutBack();
+    Check(house.FurnitureManager.State == 1, "Leaving must have the house build its furniture again.");
+    house.FurnitureManager.State = 0;
+    HouseFurniture.TakeAway();
+    HouseFurniture.PutBack();
+    Check(house.FurnitureManager.State == 0, "A house whose furniture never arrived must not be told to build it.");
+    Console.WriteLine("PASS: a house's furniture stays out of the arena and comes back.");
 }
 static void Check(bool value, string message) { if (!value) throw new Exception(message); }
 
@@ -124,8 +142,27 @@ namespace FFXIVClientStructs.FFXIV.Client.Game
         public void RemoveStatus(int index) => Status[index] = default;
     }
 }
+namespace FFXIVClientStructs.FFXIV.Client.Game
+{
+    public struct HousingObjectManager { public nint First; }
+    public struct HousingFurnitureManager { public HousingObjectManager ObjectManager; public int State; }
+    public struct IndoorTerritory { public HousingFurnitureManager FurnitureManager; }
+    public unsafe struct HousingManager
+    {
+        public IndoorTerritory* IndoorTerritory;
+        public HousingFurnitureManager* GetFurnitureManager() => IndoorTerritory == null ? null : &IndoorTerritory->FurnitureManager;
+        public static HousingManager* Current;
+        public static HousingManager* Instance() => Current;
+    }
+}
 namespace AnoMech.Pointers
 {
+    public static unsafe class HousingFurnitureManagerPointers
+    {
+        public delegate void RemoveObjectsDelegate(HousingFurnitureManager* furniture);
+        // The client's own leaves the manager idle.
+        public static RemoveObjectsDelegate RemoveObjects { get; } = furniture => furniture->State = 0;
+    }
     public static unsafe class StatusManagerPointers
     {
         public static int GainCalls;

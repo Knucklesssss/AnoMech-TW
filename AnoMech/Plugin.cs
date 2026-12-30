@@ -130,6 +130,7 @@ public sealed class Plugin : IDalamudPlugin
         EventObjectManagerPointers.Initialize();
         EventObjectPointers.Initialize();
         GameMainPointers.Initialize();
+        HousingFurnitureManagerPointers.Initialize();
         ModelContainerPointers.Initialize();
         PacketDispatcherPointers.Initialize();
         StatusManagerPointers.Initialize();
@@ -142,7 +143,7 @@ public sealed class Plugin : IDalamudPlugin
         SignatureReport.Log(
             typeof(CharacterManagerPointers), typeof(EventFrameworkPointers),
             typeof(EventObjectManagerPointers), typeof(EventObjectPointers),
-            typeof(GameMainPointers), typeof(ModelContainerPointers),
+            typeof(GameMainPointers), typeof(HousingFurnitureManagerPointers), typeof(ModelContainerPointers),
             typeof(PacketDispatcherPointers),
             typeof(StatusManagerPointers), typeof(TimelineContainerPointers),
             typeof(VfxContainerPointers), typeof(VfxObjectPointers),

@@ -121,6 +121,8 @@ public sealed unsafe partial class ZoneSession : IDisposable
         ConditionFlag.Crafting, ConditionFlag.ExecutingCraftingAction, ConditionFlag.PreparingToCraft,
         ConditionFlag.Gathering, ConditionFlag.ExecutingGatheringAction, ConditionFlag.Fishing, ConditionFlag.TradeOpen,
         ConditionFlag.BetweenAreas, ConditionFlag.LoggingOut, ConditionFlag.WaitingForDutyFinder, ConditionFlag.InDutyQueue,
+        // Decorating holds on to pieces that HouseFurniture is about to remove.
+        ConditionFlag.UsingHousingFunctions,
         // No Jumping: the TC client also raises it while walking, and a start mid-jump is fine.
         ConditionFlag.InCombat, ConditionFlag.Mounted, ConditionFlag.Occupied,
     ];
@@ -148,6 +150,7 @@ public sealed unsafe partial class ZoneSession : IDisposable
         ConditionFlag.WaitingForDutyFinder or ConditionFlag.InDutyQueue => "正在等待任務配對，請先退出配對。",
         ConditionFlag.InCombat => "正在戰鬥，請等戰鬥結束。",
         ConditionFlag.Mounted => "正在騎乘，請先下坐騎。",
+        ConditionFlag.UsingHousingFunctions => "正在使用房屋功能（例如佈置家具），請先結束。",
         null => "",
         _ => "正在進行事件或其他操作，請先結束對話或關閉互動視窗。",
     };
@@ -185,6 +188,7 @@ public sealed unsafe partial class ZoneSession : IDisposable
 
         HousingEventObjectSlots.Remember(sessionSave.IsHousing);
         EnableFirewall();
+        if (HouseFurniture.TakeAway()) Plugin.Log.Information("[ZoneSession] House furniture taken away.");
         LoadZoneInternal(territoryId, false, playerSpawn);
         IsActive = true;
         Plugin.Log.Information($"[ZoneSession] Entered territory {territoryId}.");
@@ -214,6 +218,7 @@ public sealed unsafe partial class ZoneSession : IDisposable
         if (sessionSave.TerritoryId != 0)
             LoadZoneInternal(sessionSave.TerritoryId, true, sessionSave.Position, sessionSave.Rotation);
 
+        HouseFurniture.PutBack();
         sessionSave.TerritoryId = 0;
         HousingEventObjectSlots.Forget();
 

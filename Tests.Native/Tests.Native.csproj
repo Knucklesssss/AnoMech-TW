@@ -4,6 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../AnoMech/Core/Map/HouseFurniture.cs" />
     <Compile Include="../AnoMech/Core/Native/Statuses.cs" />
     <Compile Include="../AnoMech/Core/SimObjects/SimStatus.cs" />
   </ItemGroup>
