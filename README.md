@@ -30,7 +30,7 @@ https://raw.githubusercontent.com/Knucklesssss/AnoMech-TW/api13-tw/repo.json
 
 ## 目前狀況
 
-以下為 0.4.6.0 的狀況。
+以下為 0.4.6.1 的狀況。
 
 **可用的場景（37 個）**
 
