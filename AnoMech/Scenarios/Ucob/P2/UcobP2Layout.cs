@@ -14,7 +14,8 @@ public static class UcobP2Layout
     public static readonly Vector2 Three = new(0f, 9.9f);
     public static readonly Vector2 Four = Vector2.Zero;
     public static readonly Vector2 MarkerA = new(0f, -7.7f);
-    public static readonly Vector2 MarkerB = new(18.2f, -6.2f);
+    public static readonly Vector2 MarkerB = new(17.6f, -8.2f);
+    public static readonly Vector2 MarkerC = new(-6.8f, 17.7f);
     public static readonly Vector2 BesideTwo = new(7f, -4.8f);
     // Nael's tank stands here; following at 4.5y she stops just south of marker A.
     public static readonly Vector2 TankSpot = new(0f, -8.5f);
@@ -28,11 +29,9 @@ public static class UcobP2Layout
     // Alone with the third fire, or the second.
     public static readonly Vector2 AwayFromFire = new(-8f, 3f);
 
-    public static readonly Vector2 FirstNova = new(16.5f, 2f);
-    public static readonly Vector2 SecondNova = new(2.5f, 19.3f);
-    public static readonly Vector2 LastNova = new(-2f, 19.4f);
-    // Marker C, moved a little west: a dragon due south would otherwise line up with the party.
-    public static readonly Vector2 SecondBait = new(-9f, 18f);
+    // The second diver's first hypernova; the next falls on the way to marker C.
+    public static readonly Vector2 SouthNova = new(0f, 13.9f);
+    private static readonly Vector2 WestOfMarkerC = new(-11f, 12f);
 
     private const float ChariotDistance = 10f;
     private const float DynamoDistance = 2.5f;
@@ -60,6 +59,10 @@ public static class UcobP2Layout
 
     public static Vector2 Home(UcobP2State state, PartyRole role)
         => role == state.CurrentTank ? TankSpot : Group(Four, role);
+
+    // A dragon due south among the first two passes over marker C as the second diver leaves it.
+    public static Vector2 BackFromMarkerC(UcobP2State state)
+        => state.Dragons[1].Spot == 4 ? WestOfMarkerC : Group(Four, state.Divers[1]);
 
     // Where the two lightning players of a round go, west one first; null for the rest.
     public static Vector2? Lightning(UcobP2State state, int round, PartyRole role)

@@ -126,7 +126,9 @@ internal static class UcobRoomChecks
             foreach (var (tick, tank) in presses)
                 // Left alone by the bots, it is for a player to press.
                 if ((room.Contains(tank) ? tank : room.Where(r => r.IsTank()).Cast<PartyRole?>().FirstOrDefault()) is { } owner
-                    && t == tick + (owner == room[0] ? 1 : Lag) && host.LimitBreaks is { IsAvailable: true } bar)
+                    && t == tick + (owner == room[0] ? 1 : Lag) && host.LimitBreaks is { IsAvailable: true } bar
+                    // Too late once the tank is dead: the host refuses it, and the tank's own machine takes it back.
+                    && host.Party.Get(owner).IsAlive())
                     bar.TryStart((press = owner).Value);
             foreach (var role in room) host.Party.Get(role)!.NetworkPose = bots.Get(role)!.Position;
             Tick(host, fight, seed, t);

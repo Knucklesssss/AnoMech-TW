@@ -21,7 +21,7 @@ public static class UcobP2Rules
     public const float LaneLength = 52f;
     public const float LaneHalfWidth = 10f;
     public const float LaneKnockback = 50f;
-    // UNVERIFIED: how far out the dragons hover.
+    // Measured off minto's P2 video: three of them hover between 21 and 25.
     public const float DragonDistance = 24f;
 
     public static readonly IReadOnlyList<float> DoomSeconds = [6f, 10f, 16f];

@@ -12,19 +12,21 @@ namespace AnoMech.Scenarios.Ucob.P1;
 // gone; bots steer around the rest.
 public sealed class UcobTwisters(UcobStage stage)
 {
-    private readonly List<(Vector2 At, SimEventObject? Model, IObstacle Obstacle)> live = [];
+    private readonly List<(float Arms, Vector2 At, SimEventObject? Model, IObstacle Obstacle)> live = [];
+    private float now;
 
     public void Spawn(IEnumerable<Vector2> spots)
     {
         foreach (var spot in spots)
-            live.Add((spot,
+            live.Add((now + UcobP1Rules.TwisterArming, spot,
                 stage.Object(EObjId.Twister, spot, state: 4),
                 stage.World.Obstacles.Add(new CircleObstacle(spot, UcobP1Rules.TwisterAvoidRadius))));
     }
 
-    public void SetOffSteppedInto(Vector2?[] positions)
+    public void Tick(float delta, Vector2?[] positions)
     {
-        foreach (var twister in live.ToList())
+        now += delta;
+        foreach (var twister in live.Where(t => t.Arms <= now).ToList())
         {
             var victim = UcobP1Rules.TwisterTrigger(positions, twister.At);
             if (victim < 0) continue;
@@ -41,7 +43,7 @@ public sealed class UcobTwisters(UcobStage stage)
         foreach (var twister in live.ToList()) Remove(twister);
     }
 
-    private void Remove((Vector2 At, SimEventObject? Model, IObstacle Obstacle) twister)
+    private void Remove((float Arms, Vector2 At, SimEventObject? Model, IObstacle Obstacle) twister)
     {
         twister.Model?.Despawn();
         stage.World.Obstacles.Remove(twister.Obstacle);

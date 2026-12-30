@@ -135,20 +135,20 @@ public static class UcobP2TuufLayout
     public static Vector2 BeforeTheDives(UcobP2State state, PartyRole role)
         => role == state.CurrentTank ? new Vector2(0f, -4.3f) : Group(new Vector2(-0.2f, 4.2f), role);
 
-    // Two hypernovas, then the dive: north-east, further north with a dragon due south among the first two.
+    // One hypernova, then the dive: north-east, further east with a dragon due south among the first two.
     public static Vector2 FirstBait(UcobP2State state, int step)
         => (state.Dragons.Take(2).Any(dragon => dragon.Spot == 4), step) switch
         {
-            (true, 0) => new(8.9f, -16.8f), (true, 1) => new(13.4f, -13.5f), (true, _) => new(15.7f, -10.9f),
-            (_, 0) => new(16.6f, -9.2f), (_, 1) => new(13.2f, -13.7f), _ => new(10.6f, -15.8f),
+            (true, 0) => new(13.4f, -13.5f), (true, _) => new(15.7f, -10.9f),
+            (_, 0) => new(13.2f, -13.7f), _ => new(10.6f, -15.8f),
         };
 
     // Along the southern edge to the east, or to the west with the second dragon due south.
     public static Vector2 SecondBait(UcobP2State state, int step)
         => (state.Dragons[1].Spot == 4, step) switch
         {
-            (true, 0) => new(0.9f, 19.3f), (true, 1) => new(-5f, 18.7f), (true, _) => new(-10.5f, 16.3f),
-            (_, 0) => new(-5.9f, 18.4f), (_, 1) => new(-0.2f, 19.3f), _ => new(5.5f, 18.5f),
+            (true, 0) => new(-5f, 18.7f), (true, _) => new(-10.5f, 16.3f),
+            (_, 0) => new(-0.2f, 19.3f), _ => new(5.5f, 18.5f),
         };
 
     public static Vector2 DuringTheDives(UcobP2State state, int step, PartyRole role)

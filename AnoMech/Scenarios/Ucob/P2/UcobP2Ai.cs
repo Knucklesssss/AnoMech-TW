@@ -64,12 +64,11 @@ public sealed class UcobP2Ai(float from) : IScenarioAi<UcobP2State>
         clock.Move(128.8f, () => Everyone(role => Home(state, role)));
 
         clock.Move(132.6f, () => Everyone(role => Group(Four, role)));
-        clock.Move(138f, () => Only(state.Divers[0], FirstNova), jitter: 0f);
-        clock.Move(142f, () => Only(state.Divers[1], SecondNova), jitter: 0f);
-        clock.Move(142.9f, () => Only(state.Divers[0], MarkerB), jitter: 0f);
-        clock.Move(145.1f, () => Only(state.Divers[0], Group(Four, state.Divers[0])));
-        clock.Move(146.1f, () => Only(state.Divers[1], LastNova), jitter: 0f);
-        clock.Move(147.7f, () => Only(state.Divers[1], SecondBait), jitter: 0f);
+        clock.Move(138f, () => Only(state.Divers[0], MarkerB), jitter: 0f);
+        clock.Move(142f, () => Only(state.Divers[1], SouthNova), jitter: 0f);
+        clock.Move(143.9f, () => Only(state.Divers[0], Group(Four, state.Divers[0])));
+        clock.Move(146.6f, () => Only(state.Divers[1], MarkerC), jitter: 0f);
+        clock.Move(147.9f, () => Only(state.Divers[1], BackFromMarkerC(state)));
         clock.Move(149.1f, () => Only(state.Divers[1], Group(Four, state.Divers[1])));
         clock.Move(158.1f, () => Everyone(role => Home(state, role)));
 

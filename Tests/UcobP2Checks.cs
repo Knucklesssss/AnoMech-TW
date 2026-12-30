@@ -1,4 +1,5 @@
 using System.Numerics;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Ucob;
@@ -11,6 +12,8 @@ internal static class UcobP2Checks
     {
         CheckNaelsMoves();
         CheckCallOuts();
+        CheckLateStart();
+        CheckWayBackFromMarkerC();
         foreach (var from in new[] { 0f, UcobP2Scenario.SecondRound, UcobP2Scenario.ThirdQuote, UcobP2Scenario.Dives, UcobP2Scenario.SeventhUmbral })
             Check(Play(new UcobP2Scenario("", from), 225f - from, 20f, null).Deaths.Length > 0, $"P2 from {from}: an idle party must not live.");
 
@@ -24,13 +27,57 @@ internal static class UcobP2Checks
                 PlayFrom(0f, 225f, "run");
                 PlayFrom(UcobP2Scenario.SecondRound, 100f, "second round");
                 PlayFrom(UcobP2Scenario.ThirdQuote, 40f, "third quote");
-                PlayFrom(UcobP2Scenario.Dives, 80f, "dives");
+                var dives = PlayFrom(UcobP2Scenario.Dives, 80f, "dives");
+                if (strat == UcobStrat.Minto) CheckMintosNovas(dives);
                 PlayFrom(UcobP2Scenario.SeventhUmbral, 25f, "seventh umbral");
 
-                void PlayFrom(float from, float seconds, string part)
+                Played PlayFrom(float from, float seconds, string part)
                     => Play(new UcobP2Scenario("", from), seconds, fps, (int)strat, $"{strat} P2 {part} {i}");
             }
         Console.WriteLine("UCOB P2 checks passed.");
+    }
+
+    // Where they fall in minto's P2 video: the first diver's on mark B and on the way back, the second's due south
+    // and just short of mark C.
+    private static void CheckMintosNovas(Played dives)
+    {
+        Vector2[] video = [new(17.6f, -8.2f), new(14.2f, -6.6f), new(0f, 13.9f), new(-4.8f, 16.5f)];
+        var novas = dives.World.EventObjects.Where(o => o.EObjId == UcobConstants.EObjId.Hypernova).Select(o => Flat(o.Position)).ToList();
+        Check(novas.Count == 4 && novas.Zip(video).All(pair => Vector2.Distance(pair.First, pair.Second) < 1f),
+            $"Minto P2 dives: the hypernovas fall at {string.Join(" ", novas.Select(at => at.ToString("F1")))}, not where they do in the video.");
+        var markB = UcobConstants.GuideWaymarks.Single(mark => mark.Slot == WaymarkSlot.B).Offset;
+        Check(Vector2.Distance(Flat(markB), novas[0]) < 0.5f, $"Minto P2 dives: the first diver stands off mark B, which is at {Flat(markB):F1}.");
+    }
+
+    // In minto's P2 video the first diver starts back 0.35s after the marker goes out. Two seconds after the first
+    // hypernova hit they are still 3.9y from its middle, unhurt.
+    private static void CheckLateStart()
+    {
+        SimCharacter? diver = null;
+        Play(new UcobP2Scenario("", UcobP2Scenario.Dives), 30f, 60f, (int)UcobStrat.Minto, "Minto P2 dives, first diver late",
+            (143.92f - UcobP2Scenario.Dives, world =>
+            {
+                diver = Roles.Select(role => world.Party.Get(role)!).MinBy(member => Vector2.Distance(Flat(member.Position), new Vector2(17.6f, -8.2f)))!;
+                diver.MoveTo(diver.Position);
+            }),
+            (144.15f - UcobP2Scenario.Dives, _ => diver!.MoveTo(Vector3.Zero)));
+    }
+
+    // The first dive lands 1.2s after the second diver may leave mark C. Even 0.35s late they must be out of its lanes.
+    private static void CheckWayBackFromMarkerC()
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            var state = new UcobP2State(new UcobOverrides(), UcobP2Scenario.Dives);
+            var way = UcobP2Layout.BackFromMarkerC(state) - UcobP2Layout.MarkerC;
+            var at = UcobP2Layout.MarkerC + Vector2.Normalize(way) * 6f * 0.85f;
+            foreach (var (spot, _) in state.Dragons.Take(2))
+            {
+                var from = UcobP2Rules.DragonSpot(spot);
+                Check(UcobRules.InLane(Positions((0, at)), from, Vector2.Normalize(UcobP2Layout.MarkerB - from), UcobP2Rules.LaneLength, UcobP2Rules.LaneHalfWidth).Count == 0,
+                    $"Minto P2 dives: the way back from mark C runs through the first dive with a dragon at spot {spot}.");
+            }
+        }
     }
 
     // Over the whole phase lightning and Doom each come for everyone once, and a dive never for whoever holds Nael.

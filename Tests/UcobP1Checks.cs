@@ -20,6 +20,7 @@ internal static class UcobP1Checks
         CheckSitOut();
         CheckTwisters();
         CheckLiquidHell();
+        CheckTimeToLeave();
         CheckOrbs();
         CheckState();
         CheckUnattended();
@@ -48,10 +49,7 @@ internal static class UcobP1Checks
     private static void CheckPlummet()
     {
         var at = Positions((0, new Vector2(0, -5)), (1, new Vector2(1, -5)), (4, new Vector2(2, -6)), (5, new Vector2(0, 5)), (6, new Vector2(0, -13)));
-        Check(PlummetVictims(at, Vector2.Zero, at[0]!.Value, new bool[8]).SequenceEqual([4]), "Plummet kills only non-tanks inside its cone.");
-        var vulnerable = new bool[8];
-        vulnerable[1] = true;
-        Check(PlummetVictims(at, Vector2.Zero, at[0]!.Value, vulnerable).SequenceEqual([1, 4]), "Plummet kills a tank still carrying the slashing debuff.");
+        Check(PlummetVictims(at, Vector2.Zero, at[0]!.Value).SequenceEqual([4]), "Plummet kills only non-tanks inside its cone.");
     }
 
     private static void CheckFireball()
@@ -89,6 +87,40 @@ internal static class UcobP1Checks
         Check(FarHellTarget([7, 0, 4], at, Vector2.Zero) == 0, "With nobody far off it comes for anyone at all.");
         Check(FarHellTarget([0, 1, 2], new Vector2?[8], Vector2.Zero) == -1, "Nobody left means no shot.");
         Check(UcobRules.Within(Positions((3, new Vector2(0, 15))), new Vector2(0, 9.1f), UcobPuddleKind.LiquidHell.Radius).SequenceEqual([3]), "A puddle burns within 6 yalms.");
+    }
+
+    // As in the group's own log: whoever leaves a fresh puddle or twister at once is unhurt, whoever stays is not.
+    private static void CheckTimeToLeave()
+    {
+        foreach (var (kind, unhurt, burnt) in new[] { (UcobPuddleKind.LiquidHell, 3f, 3.2f), (UcobPuddleKind.Hypernova, 3.1f, 3.3f), (UcobPuddleKind.EarthShaker, 3f, 3.2f) })
+        {
+            Check(!DiesWithin(unhurt, Puddle), $"{kind.Cause}: nobody is hurt {unhurt} seconds after the hit.");
+            Check(DiesWithin(burnt, Puddle), $"{kind.Cause}: {burnt} seconds after the hit it burns.");
+
+            Action<float, Vector2?[]> Puddle(UcobStage stage)
+            {
+                var puddles = new UcobPuddles(stage, kind);
+                puddles.Drop(Vector2.Zero);
+                return puddles.Tick;
+            }
+        }
+        Check(!DiesWithin(0.45f, Twister), "A twister that only just showed can still be left.");
+        Check(DiesWithin(0.6f, Twister), "Staying in a twister sets it off.");
+
+        static Action<float, Vector2?[]> Twister(UcobStage stage)
+        {
+            var twisters = new UcobTwisters(stage);
+            twisters.Spawn([Vector2.Zero]);
+            return twisters.Tick;
+        }
+
+        static bool DiesWithin(float seconds, Func<UcobStage, Action<float, Vector2?[]>> hazard)
+        {
+            var stage = new UcobStage(new SimWorld());
+            var tick = hazard(stage);
+            for (var i = 0; i < seconds * 100f; i++) tick(0.01f, stage.Positions());
+            return stage.Positions().Contains(null);
+        }
     }
 
     private static void CheckOrbs()

@@ -140,9 +140,11 @@ public sealed class UcobP2Dragons(UcobStage stage, UcobCooldowns cooldowns, Ucob
         => (dive switch { 0 => state.Dragons.Take(2), 1 => state.Dragons.Skip(2).Take(1), _ => state.Dragons.Skip(3) })
             .Select(d => (Rules.DragonSpot(d.Spot), models[(int)d.Dragon], ActionId.Cauterize + (uint)d.Dragon));
 
-    public void AimDive(int dive)
+    // As the marker goes out: from here on the diver may leave. Read off minto's P2 video.
+    public void AimDive(int dive) => aims[dive] = stage.At(state.Divers[dive]) ?? Vector2.Zero;
+
+    public void CastDive(int dive)
     {
-        aims[dive] = stage.At(state.Divers[dive]) ?? Vector2.Zero;
         foreach (var (from, model, action) in Divers(dive))
         {
             model?.SetPosition(new Placement(UcobStage.Flat3(from), UcobStage.Facing(from, aims[dive])));

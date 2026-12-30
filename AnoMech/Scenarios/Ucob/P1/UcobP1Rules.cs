@@ -12,18 +12,18 @@ public static class UcobP1Rules
 {
     // BossMod's hitbox (3.96) on top of the client's 8y effect range.
     public const float PlummetRange = 8f + 3.96f;
-    // UNVERIFIED: no log or BossMod value for the cone's width.
     private const float PlummetHalfAngle = MathF.PI / 3f;
     public const float FireballRadius = 4f;
     public const int FireballSharers = 4;
     public const int TwisterCount = 4;
     public const float TwisterReach = 1.25f;
+    // From a real log: none goes off sooner after it shows, and players who stood in one until then walk away.
+    public const float TwisterArming = 0.5f;
     public const float TwisterBlastRadius = 8f;
     public const float TwisterKnockback = 50f;
     // How wide the bots pass; wider than the reach so a frame's step never clips it.
     public const float TwisterAvoidRadius = 2f;
-    // UNVERIFIED: long enough to cover the plummet after the tank swap.
-    public const float SlashingDownSeconds = 15f;
+    public const float SlashingDownSeconds = 34f;
 
     // The orb's wait counts from the start of Generate. Wait and speed are timed off the same video.
     public const float OrbWait = 4.8f;
@@ -32,15 +32,13 @@ public static class UcobP1Rules
     public const float OrbBlastRadius = 8f;
     public const float NeurolinkRadius = 2f;
     public const float HypersensitivitySeconds = 16f;
-    // UNVERIFIED: the guides say 15y, which leaves out her hitbox (3.96).
+    // The guides say 15y, which leaves out her hitbox (3.96).
     public const float FarHellDistance = 18f;
 
-    public static List<int> PlummetVictims(Vector2?[] positions, Vector2 boss, Vector2 aim, bool[] slashingDown)
-    {
-        return InCone(positions, boss, Vector2.Normalize(aim - boss), PlummetRange, PlummetHalfAngle)
-            .Where(i => !((PartyRole)i).IsTank() || slashingDown[i])
-            .ToList();
-    }
+    // Tanks live through it, in a real log even with the slashing debuff still on them.
+    public static List<int> PlummetVictims(Vector2?[] positions, Vector2 boss, Vector2 aim)
+        => InCone(positions, boss, Vector2.Normalize(aim - boss), PlummetRange, PlummetHalfAngle)
+            .Where(i => !((PartyRole)i).IsTank()).ToList();
 
     public static List<int> FireballVictims(Vector2?[] positions, int target)
     {

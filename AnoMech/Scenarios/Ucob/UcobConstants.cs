@@ -12,11 +12,11 @@ public static class UcobConstants
     public const ushort ItemLevel = 345;
     public const float ArenaRadius = 22f;
 
-    // UNVERIFIED: measured off the user's guide (P1 image 1).
+    // UNVERIFIED: measured off the user's guide (P1 image 1), and B off minto's P2 video.
     public static IReadOnlyList<Waymark> GuideWaymarks =>
     [
         new(WaymarkSlot.A, new Vector3(0f, 0f, -7.7f)),
-        new(WaymarkSlot.B, new Vector3(18.2f, 0f, -6.2f)),
+        new(WaymarkSlot.B, new Vector3(17.6f, 0f, -8.2f)),
         new(WaymarkSlot.C, new Vector3(-6.8f, 0f, 17.7f)),
         new(WaymarkSlot.One, new Vector3(-8.4f, 0f, -4.5f)),
         new(WaymarkSlot.Two, new Vector3(8.8f, 0f, -4.4f)),

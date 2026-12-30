@@ -78,12 +78,10 @@ public sealed class UcobP2TuufAi(float from) : IScenarioAi<UcobP2State>
         clock.Move(138f, () => Only(state.Divers[0], FirstBait(state, 0)), jitter: 0f);
         clock.Move(142f, () => Only(state.Divers[1], SecondBait(state, 0)), jitter: 0f);
         clock.Move(142.9f, () => Only(state.Divers[0], FirstBait(state, 1)), jitter: 0f);
-        clock.Move(144.45f, () => Only(state.Divers[0], FirstBait(state, 2)), jitter: 0f);
         clock.Move(145.1f, () => Only(state.Divers[0], Group(BetweenTheDives, state.Divers[0])));
         clock.Move(146f, () => Only(state.Divers[2], ThirdBait), jitter: 0f);
         clock.Move(146.1f, () => Only(state.Divers[1], SecondBait(state, 1)), jitter: 0f);
         clock.Move(146.3f, () => Everyone(role => state.Divers.Contains(role) ? null : Group(BetweenTheDives, role)));
-        clock.Move(147.7f, () => Only(state.Divers[1], SecondBait(state, 2)), jitter: 0f);
         clock.Move(149.2f, () => Everyone(role => IsThirdDiver(role) ? null : DuringTheDives(state, 0, role)));
         clock.Move(152.5f, () => Everyone(role => IsThirdDiver(role) ? null : DuringTheDives(state, 1, role)));
         clock.Move(153.2f, () => Only(state.Divers[2], DuringTheDives(state, 1, state.Divers[2])));

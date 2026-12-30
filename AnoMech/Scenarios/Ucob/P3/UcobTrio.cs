@@ -76,7 +76,7 @@ public sealed class UcobTrio
         var positions = stage.Positions();
         stage.Tick(delta);
         Cooldowns.Tick(delta);
-        twisters.SetOffSteppedInto(positions);
+        twisters.Tick(delta, positions);
         hell.Tick(delta, positions);
         hypernova.Tick(delta, positions);
         shaken.Tick(delta, positions);

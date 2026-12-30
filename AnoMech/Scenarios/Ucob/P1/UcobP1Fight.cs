@@ -56,7 +56,7 @@ public sealed class UcobP1Fight
     {
         var positions = Positions();
         stage.Tick(delta);
-        twisters.SetOffSteppedInto(positions);
+        twisters.Tick(delta, positions);
         hell.Tick(delta, positions);
         orbs.Tick(delta, positions);
     }
@@ -66,8 +66,8 @@ public sealed class UcobP1Fight
         if (twintania == null || Tank() is not { } tank || !tank.IsAlive()) return;
         twintania.Face(tank);
         twintania.Cast(ActionId.Plummet, castSeconds: 0f, targetId: tank.GameObjectId);
-        foreach (var victim in Rules.PlummetVictims(Positions(), Flat2(twintania.Position), Flat2(tank.Position), SlashingDown()))
-            party.Get((PartyRole)victim)?.Die(((PartyRole)victim).IsTank() ? "帶著斬擊耐性降低吃到垂直下落" : "被垂直下落掃到");
+        foreach (var victim in Rules.PlummetVictims(Positions(), Flat2(twintania.Position), Flat2(tank.Position)))
+            party.Get((PartyRole)victim)?.Die("被垂直下落掃到");
     }
 
     public void CastTwister() => twintania?.Cast(ActionId.Twister, castSeconds: 2f);
@@ -137,7 +137,4 @@ public sealed class UcobP1Fight
     private void ChaseTank() => twintania?.SetTarget(Tank(), stopDistance: BossFollowDistance);
 
     private Vector2?[] Positions() => stage.Positions();
-
-    private bool[] SlashingDown()
-        => Enumerable.Range(0, 8).Select(i => party.Get((PartyRole)i)?.HasStatus(StatusId.SlashingResistanceDown) == true).ToArray();
 }
