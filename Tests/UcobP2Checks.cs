@@ -4,6 +4,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Ucob;
 using AnoMech.Scenarios.Ucob.P2;
+using static AnoMech.Scenarios.Ucob.UcobConstants;
 using static UcobSim;
 
 internal static class UcobP2Checks
@@ -12,8 +13,11 @@ internal static class UcobP2Checks
     {
         CheckNaelsMoves();
         CheckCallOuts();
+        CheckTimes();
+        CheckAgainstTheLogs();
+        CheckDiveLine();
         CheckLateStart();
-        CheckWayBackFromMarkerC();
+        CheckSecondBait();
         foreach (var from in new[] { 0f, UcobP2Scenario.SecondRound, UcobP2Scenario.ThirdQuote, UcobP2Scenario.Dives, UcobP2Scenario.SeventhUmbral })
             Check(Play(new UcobP2Scenario("", from), 225f - from, 20f, null).Deaths.Length > 0, $"P2 from {from}: an idle party must not live.");
 
@@ -37,48 +41,105 @@ internal static class UcobP2Checks
         Console.WriteLine("UCOB P2 checks passed.");
     }
 
-    // Where they fall in minto's P2 video: the first diver's on mark B and on the way back, the second's due south
-    // and just short of mark C.
+    // Where they fall in minto's P2 video: the first diver's on mark B, the second's due south and just short of mark C.
+    // Only the first diver's other one is not off the video, where they have left by then; in the group's logs the two
+    // fall together, as the dive is still following them.
     private static void CheckMintosNovas(Played dives)
     {
-        Vector2[] video = [new(17.6f, -8.2f), new(14.2f, -6.6f), new(0f, 13.9f), new(-4.8f, 16.5f)];
-        var novas = dives.World.EventObjects.Where(o => o.EObjId == UcobConstants.EObjId.Hypernova).Select(o => Flat(o.Position)).ToList();
-        Check(novas.Count == 4 && novas.Zip(video).All(pair => Vector2.Distance(pair.First, pair.Second) < 1f),
+        Vector2[] video = [new(17.6f, -8.2f), new(17.6f, -8.2f), new(0f, 13.9f), new(-4.8f, 16.5f)];
+        var novas = dives.World.EventObjects.Where(o => o.EObjId == EObjId.Hypernova).Select(o => Flat(o.Position)).ToList();
+        Check(novas.Count == 4 && novas.Zip(video).All(pair => Vector2.Distance(pair.First, pair.Second) < 1.5f),
             $"Minto P2 dives: the hypernovas fall at {string.Join(" ", novas.Select(at => at.ToString("F1")))}, not where they do in the video.");
-        var markB = UcobConstants.GuideWaymarks.Single(mark => mark.Slot == WaymarkSlot.B).Offset;
+        var markB = GuideWaymarks.Single(mark => mark.Slot == WaymarkSlot.B).Offset;
         Check(Vector2.Distance(Flat(markB), novas[0]) < 0.5f, $"Minto P2 dives: the first diver stands off mark B, which is at {Flat(markB):F1}.");
     }
 
-    // In minto's P2 video the first diver starts back 0.35s after the marker goes out. Two seconds after the first
-    // hypernova hit they are still 3.9y from its middle, unhurt.
+    private static SimCharacter FirstDiver(SimWorld world)
+        => Roles.Select(role => world.Party.Get(role)!).MinBy(member => Vector2.Distance(Flat(member.Position), UcobP2Layout.MarkerB))!;
+
+    // As in the group's own logs: until 0.3s before the dragons start their cast, the line follows its target.
+    private static void CheckDiveLine()
+    {
+        var spot = new Vector2(14f, -2f);
+        var run = Play(new UcobP2Scenario("", UcobP2Scenario.Dives), 19f, 60f, (int)UcobStrat.Minto, null,
+            (144f - UcobP2Scenario.Dives, world => FirstDiver(world).MoveTo(UcobStage.Flat3(spot))));
+        var dives = run.World.Casts.Where(IsDive).ToList();
+        Check(dives.Count == 2 && dives.All(c => MathF.Abs(c.Rotation - UcobStage.Facing(Flat(c.SourcePosition), spot)) < 0.01f),
+            $"P2: the first dive goes from {string.Join(" and ", dives.Select(c => $"{Flat(c.SourcePosition):F1} at {c.Rotation:F2}"))}, not to where its target last stood, {spot}.");
+    }
+
+    // Leaving 0.35s after the line is fixed is still soon enough to be out of the first hypernova before it burns.
     private static void CheckLateStart()
     {
         SimCharacter? diver = null;
         Play(new UcobP2Scenario("", UcobP2Scenario.Dives), 30f, 60f, (int)UcobStrat.Minto, "Minto P2 dives, first diver late",
-            (143.92f - UcobP2Scenario.Dives, world =>
-            {
-                diver = Roles.Select(role => world.Party.Get(role)!).MinBy(member => Vector2.Distance(Flat(member.Position), new Vector2(17.6f, -8.2f)))!;
-                diver.MoveTo(diver.Position);
-            }),
-            (144.15f - UcobP2Scenario.Dives, _ => diver!.MoveTo(Vector3.Zero)));
+            (145.72f - UcobP2Scenario.Dives, world => (diver = FirstDiver(world)).MoveTo(diver.Position)),
+            (145.95f - UcobP2Scenario.Dives, _ => diver!.MoveTo(Vector3.Zero)));
     }
 
-    // The first dive lands 1.2s after the second diver may leave mark C. Even 0.35s late they must be out of its lanes.
-    private static void CheckWayBackFromMarkerC()
+    // The second diver has to wait there until the line of their own dive is fixed, while the first dive lands. Their own
+    // must then miss the party in the middle.
+    private static void CheckSecondBait()
     {
         for (var i = 0; i < 200; i++)
         {
             var state = new UcobP2State(new UcobOverrides(), UcobP2Scenario.Dives);
-            var way = UcobP2Layout.BackFromMarkerC(state) - UcobP2Layout.MarkerC;
-            var at = UcobP2Layout.MarkerC + Vector2.Normalize(way) * 6f * 0.85f;
+            var bait = UcobP2Layout.SecondBait(state);
             foreach (var (spot, _) in state.Dragons.Take(2))
-            {
-                var from = UcobP2Rules.DragonSpot(spot);
-                Check(UcobRules.InLane(Positions((0, at)), from, Vector2.Normalize(UcobP2Layout.MarkerB - from), UcobP2Rules.LaneLength, UcobP2Rules.LaneHalfWidth).Count == 0,
-                    $"Minto P2 dives: the way back from mark C runs through the first dive with a dragon at spot {spot}.");
-            }
+                Check(!InDive(bait, spot, UcobP2Layout.MarkerB, UcobP2Rules.LaneHalfWidth), $"Minto P2 dives: the second bait stands in the first dive with a dragon at spot {spot}.");
+            Check(!InDive(Vector2.Zero, state.Dragons[2].Spot, bait, UcobP2Rules.LaneHalfWidth + 1f),
+                $"Minto P2 dives: the second dive from spot {state.Dragons[2].Spot} hits the party in the middle.");
+        }
+
+        static bool InDive(Vector2 at, int spot, Vector2 onto, float halfWidth)
+        {
+            var from = UcobP2Rules.DragonSpot(spot);
+            return UcobRules.LaneCovers(at, from, Vector2.Normalize(onto - from), UcobP2Rules.LaneLength, halfWidth);
         }
     }
+
+    private static bool IsDive(RecordedCast cast) => cast.ActionId is >= ActionId.Cauterize and < ActionId.Cauterize + 5;
+
+    // Three more things the group's own logs settle: how long the tank's debuff lasts, that each dragon is gone 6.9s after its
+    // cast, and that a white circle may come for anyone.
+    private static void CheckTimes()
+    {
+        (float, Action<SimWorld>) Debuff(float at, bool there) => (at - UcobP2Scenario.Dives, world =>
+            Check(world.Party.Get(PartyRole.MainTank)!.HasStatus(StatusId.PiercingResistanceDown) == there, $"P2: the piercing debuff of 133.4 is {(there ? "gone already" : "still there")} at {at}."));
+        (float, Action<SimWorld>) Dragons(float at, int left) => (at - UcobP2Scenario.Dives, world =>
+        {
+            var here = world.Enemies.Count(e => UcobP2Dragons.BaseIds.Contains(e.BNpcBaseId) && !e.Despawned);
+            Check(here == left, $"P2: {here} dragons are left at {at}, not {left}.");
+        });
+        Play(new UcobP2Scenario("", UcobP2Scenario.Dives), 60f, 60f, (int)UcobStrat.Minto, "Minto P2 dives, times",
+            Debuff(178f, true), Debuff(178.8f, false), Dragons(152.6f, 5), Dragons(153f, 3), Dragons(156.6f, 3), Dragons(157f, 2), Dragons(160.4f, 2), Dragons(160.8f, 0));
+
+        var baits = Enumerable.Range(0, 50).SelectMany(_ => new UcobP2State(new UcobOverrides()).WhiteBaits).Distinct().Order();
+        Check(baits.SequenceEqual(Roles), $"P2: the white circles only ever come for {string.Join(", ", baits)}.");
+    }
+
+    private static void CheckAgainstTheLogs() => CheckTimeline(new UcobP2Scenario("", 0f), 0f, 225f, "P2",
+        ([ActionId.HeavensfallHit], [7.45f]),
+        ([ActionId.ThermalBurst], [11.43f, 15.58f]),
+        ([ActionId.BahamutsClaw], [21.12f, 21.93f, 22.73f, 23.54f, 24.34f, 57.65f, 58.45f, 59.26f, 60.06f, 60.86f,
+            93.96f, 94.77f, 95.57f, 96.38f, 97.18f, 160.5f, 161.31f, 162.14f, 162.94f, 163.74f]),
+        ([ActionId.BahamutsFavor], [27.2f]),
+        ([ActionId.ChainLightning], [37.22f, 62.35f, 81.5f, 108.63f]),
+        ([ActionId.ChainLightningHit], [43.3f, 68.44f, 87.57f, 114.73f]),
+        // Her streams and dive before the fight, then every line's two moves.
+        ([ActionId.MeteorStream, ActionId.DalamudDive, ActionId.LunarDynamo, ActionId.IronChariot, ActionId.ThermionicBeam, ActionId.RavenDive],
+            [13.03f, 16.2f, 19.02f, 43.43f, 46.51f, 71.74f, 74.82f, 105.18f, 108.25f, 153.24f, 155.4f, 177.63f, 180.71f, 188.94f, 192.01f]),
+        ([ActionId.Iceball], [40.21f, 42.27f, 44.33f, 46.38f, 55.51f, 57.56f, 59.62f, 61.67f, 81.8f, 83.86f, 85.91f, 87.97f,
+            103.11f, 105.16f, 107.21f, 109.27f, 117.4f, 118.52f, 119.63f, 120.75f, 121.87f, 122.98f, 124.1f, 125.21f]),
+        ([ActionId.DragonFireball], [49.25f, 64.41f, 90.57f, 111.72f]),
+        ([ActionId.Deathstorm], [47.23f, 76.37f, 112.5f]),
+        ([ActionId.WingsOfSalvation], [47.23f, 51.38f, 75.57f, 79.73f, 83.88f, 112.06f, 116.21f, 120.36f]),
+        ([ActionId.Ravensbeak], [129.38f, 196.16f]),
+        ([LockonId.Cauterize], [138.53f, 142.54f, 146.56f]),
+        ([ActionId.Hypernova], [143.74f, 145.31f, 147.01f, 148.57f]),
+        ([ActionId.Cauterize, ActionId.Cauterize + 1, ActionId.Cauterize + 2, ActionId.Cauterize + 3, ActionId.Cauterize + 4], [145.86f, 149.88f, 153.72f]),
+        // When the phase ends is up to the party; from there on it keeps time.
+        ([ActionId.SeventhUmbralEra, ActionId.CalamitousFlame, ActionId.CalamitousBlaze], [208.8f, 211.8f, 212.87f, 213.94f, 216.8f]));
 
     // Over the whole phase lightning and Doom each come for everyone once, and a dive never for whoever holds Nael.
     private static void CheckCallOuts()

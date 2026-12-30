@@ -36,6 +36,6 @@ public sealed class UcobOctetAi(string name) : IScenarioAi<UcobOctetState>
         clock.Move(34.6f, () => Only(state.Baiter, state.BaitSpot(marked: true)));
         clock.Move(39.25f, () => Everyone(role => role == state.Baiter
             ? state.BaitSpot(marked: true, twister: true)
-            : state.TowerSpot(role, twister: true) ?? Group(new Vector2(0f, -4.5f), role)), jitter: 0f);
+            : state.TowerSpot(role, twister: true) ?? Group(Vector2.Zero, role, radius: 5.5f)), jitter: 0f);
     }
 }

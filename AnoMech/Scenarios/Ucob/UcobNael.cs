@@ -124,9 +124,9 @@ public sealed class UcobNael(UcobStage stage, Func<PartyRole> tank)
         Model.Cast(ActionId.BahamutsClaw, castSeconds: 0f, targetId: target.GameObjectId);
     }
 
-    public void CastRavensbeak() => Model?.Cast(ActionId.Ravensbeak, castSeconds: 4f, targetId: stage.Member(tank())?.GameObjectId);
+    public void CastRavensbeak() => CastBar(Model, ActionId.Ravensbeak, 4f, stage.Member(tank()));
 
-    public void CastMegaflare() => Model?.Cast(ActionId.Megaflare, castSeconds: 5f);
+    public void CastMegaflare() => CastBar(Model, ActionId.Megaflare, 5f);
 
     private static uint ActionOf(UcobNaelMove move) => move switch
     {

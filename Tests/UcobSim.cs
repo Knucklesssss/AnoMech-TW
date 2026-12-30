@@ -29,7 +29,7 @@ internal static class UcobSim
     // These end on a "hide" timeline: their caster stays out of sight until it plays one that brings it back.
     private static readonly uint[] HidingActions = [ActionId.TwistingDive, ActionId.MeteorStream, ActionId.LunarDive, ActionId.MegaflareDive];
 
-    internal sealed record Played(SimWorld World, string[] Deaths)
+    internal sealed record Played(SimWorld World, string[] Deaths, IReadOnlyList<(float Time, uint Icon)> Marks)
     {
         public int Count(uint action) => World.Casts.Count(c => c.ActionId == action);
         public List<Vector2> Hell => World.EventObjects.Where(o => o.EObjId == UcobConstants.EObjId.LiquidHell).Select(o => Flat(o.Position)).ToList();
@@ -54,6 +54,7 @@ internal static class UcobSim
         var seen = 0;
         var hidden = new Dictionary<SimEnemy, int>();
         var shown = 0;
+        var marks = new List<(float, uint)>();
         while (world.Elapsed < end)
         {
             world.Tick(dt);
@@ -63,9 +64,15 @@ internal static class UcobSim
                 Check(cast.Caster.BNpcBaseId != BNpcBaseId.Helper || HelperActions.Contains(cast.ActionId),
                     $"{name}: {cast.ActionId} at {cast.Time:F2} shows nothing from an invisible helper.");
                 Check(!Hidden(cast.Caster), $"{name}: {cast.Caster.BNpcBaseId:X} casts {cast.ActionId} at {cast.Time:F2} while out of sight.");
+                Check(cast.CastSeconds == 0f || MathF.Abs(cast.FireDelay - 0.3f) < 0.01f, $"{name}: the bar of {cast.ActionId} at {cast.Time:F2} is full {cast.FireDelay}s before it takes effect, not 0.3s.");
                 if (HidingActions.Contains(cast.ActionId) && cast.Caster.Visible) hidden[cast.Caster] = cast.Caster.Timelines.Count;
             }
             seen = world.Casts.Count;
+            foreach (var member in Roles.Select(r => world.Party.Get(r)!))
+            {
+                marks.AddRange(member.Lockons.Select(icon => (world.Elapsed, icon)));
+                member.Lockons.Clear();
+            }
             foreach (var enemy in hidden.Keys)
                 Check(!enemy.Targetable || enemy.Despawned || !Hidden(enemy), $"{name}: {enemy.BNpcBaseId:X} is back at {world.Elapsed:F2} but out of sight.");
             if (traced && (int)(world.Elapsed * 2) != (int)((world.Elapsed - dt) * 2))
@@ -84,9 +91,53 @@ internal static class UcobSim
         }
         SimRandom.Disable();
         Check(world.UnseenCasts.Count == 0, $"{name}: cast before the caster's model was there: {string.Join(", ", world.UnseenCasts.Take(5))}");
-        return new Played(world, Roles.Select(r => world.Party.Get(r)!.DeathCause).OfType<string>().ToArray());
+        return new Played(world, Roles.Select(r => world.Party.Get(r)!.DeathCause).OfType<string>().ToArray(), marks);
 
         bool Hidden(SimEnemy enemy) => hidden.TryGetValue(enemy, out var played) && enemy.Timelines.Count == played;
+    }
+
+    // Against the group's own logs: when each of these casts starts or icon shows, medians over two nights in the phase's own
+    // seconds. A list of ids counts as one, and nothing is asked past the last the logs have.
+    internal static void CheckTimeline(IScenario scenario, float from, float end, string name, params (uint[] Ids, float[] Log)[] lines)
+    {
+        name = $"{name} timeline";
+        var run = Play(scenario, end, 60f, (int)Strats[0], name);
+        var moments = run.World.Casts.Select(c => (c.Time, Id: c.ActionId)).Concat(run.Marks.Select(m => (m.Time, Id: m.Icon))).ToList();
+        foreach (var (ids, log) in lines)
+        {
+            var sim = moments.Where(m => ids.Contains(m.Id)).Select(m => m.Time + from).Distinct().Order().TakeWhile(at => at < log[^1] + 0.5f).ToList();
+            Check(sim.Count == log.Length && sim.Zip(log).All(pair => MathF.Abs(pair.First - pair.Second) < 0.1f),
+                $"{name}: {string.Join("/", ids)} at {string.Join(" ", sim.Select(at => at.ToString("F2")))}, in the logs at {string.Join(" ", log.Select(at => at.ToString("F2")))}.");
+        }
+    }
+
+    // As in the group's own logs: a set shows at somebody's feet, after the bar has filled, and stands for another 7s.
+    internal static void CheckTwisterTimes(IScenario scenario, float end, UcobStrat strat, string name, uint action, float shows)
+    {
+        name = $"{strat} {name}";
+        var sets = new List<(float Shown, float Last, float Apart)>();
+        var standing = 0;
+        var run = Play(scenario, end, 60f, (int)strat, $"{name} twisters",
+            Enumerable.Range(0, (int)(end * 20f)).Select(i => (i / 20f, (Action<SimWorld>)Look)).ToArray());
+        var casts = run.World.Casts.Where(c => c.ActionId == action).ToList();
+        Check(casts.Count > 0 && sets.Count == casts.Count, $"{name}: {casts.Count} casts leave {sets.Count} sets of twisters.");
+        foreach (var (cast, set) in casts.Zip(sets))
+        {
+            var shown = set.Shown - cast.Time;
+            Check(MathF.Abs(shown - shows) < 0.12f, $"{name}: the twisters show {shown:F2}s into the cast at {cast.Time:F1}, not {shows}.");
+            Check(shown > cast.CastSeconds, $"{name}: the twisters show {shown:F2}s into a bar of {cast.CastSeconds}s.");
+            Check(set.Apart < 0.5f, $"{name}: a twister shows {set.Apart:F1}y from the nearest player.");
+            Check(MathF.Abs(set.Last - set.Shown - 7f) < 0.25f, $"{name}: the twisters stand for {set.Last - set.Shown:F2}s.");
+        }
+
+        void Look(SimWorld world)
+        {
+            var up = world.EventObjects.Where(o => o.EObjId == EObjId.Twister && !o.Despawned).Select(o => Flat(o.Position)).ToList();
+            if (up.Count > 0 && standing == 0)
+                sets.Add((world.Elapsed, 0f, up.Max(at => Roles.Min(role => Vector2.Distance(at, Flat(world.Party.Get(role)!.Position))))));
+            if (up.Count > 0) sets[^1] = sets[^1] with { Last = world.Elapsed };
+            standing = up.Count;
+        }
     }
 
     internal static Vector2 Flat(Vector3 v) => new(v.X, v.Z);

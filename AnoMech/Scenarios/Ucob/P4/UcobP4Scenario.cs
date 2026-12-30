@@ -59,9 +59,8 @@ public sealed class UcobP4Scenario(string name, float from) : IScenario
 
         clock.At(17.1f, () => twin.CastGenerate(p4.Twintania.FirstOrbs));
         clock.At(22.2f, twin.CastTwister);
-        clock.At(24.2f, twin.MarkTwisterSpots);
-        clock.At(24.5f, twin.SpawnTwisters);
-        clock.At(30.2f, twin.ClearTwisters);
+        clock.At(24.1f, twin.SpawnTwisters);
+        clock.At(31.1f, twin.ClearTwisters);
 
         clock.At(26.9f, () => darnus.Say(p4.Quotes[0]));
         clock.At(32f, () => darnus.Do(p4.Quotes[0].Moves[0], p4.Targets[0]));
@@ -69,9 +68,8 @@ public sealed class UcobP4Scenario(string name, float from) : IScenario
         clock.At(38.2f, () => darnus.Do(p4.Quotes[0].Moves[2], p4.Targets[2]));
         clock.At(38.4f, darnus.ChaseTank);
         clock.At(39.3f, twin.CastTwister);
-        clock.At(41.3f, twin.MarkTwisterSpots);
-        clock.At(41.6f, twin.SpawnTwisters);
-        clock.At(47.3f, twin.ClearTwisters);
+        clock.At(41.2f, twin.SpawnTwisters);
+        clock.At(48.2f, twin.ClearTwisters);
 
         clock.At(47.3f, darnus.CastMegaflare);
         clock.At(56.4f, twin.CastDeathSentence);
@@ -94,9 +92,8 @@ public sealed class UcobP4Scenario(string name, float from) : IScenario
 
         clock.At(79.5f, () => twin.CastGenerate(p4.Twintania.SecondOrbs));
         clock.At(84.7f, twin.CastTwister);
-        clock.At(86.7f, twin.MarkTwisterSpots);
-        clock.At(87f, twin.SpawnTwisters);
-        clock.At(92.7f, twin.ClearTwisters);
+        clock.At(86.6f, twin.SpawnTwisters);
+        clock.At(93.6f, twin.ClearTwisters);
 
         clock.At(89.5f, () => darnus.Say(p4.Quotes[1]));
         clock.At(94.6f, () => darnus.Do(p4.Quotes[1].Moves[0], p4.Targets[3]));
@@ -104,9 +101,8 @@ public sealed class UcobP4Scenario(string name, float from) : IScenario
         clock.At(100.8f, () => darnus.Do(p4.Quotes[1].Moves[2], p4.Targets[5]));
         clock.At(101f, darnus.ChaseTank);
         clock.At(101.8f, twin.CastTwister);
-        clock.At(103.8f, twin.MarkTwisterSpots);
-        clock.At(104.1f, twin.SpawnTwisters);
-        clock.At(109.8f, twin.ClearTwisters);
+        clock.At(103.7f, twin.SpawnTwisters);
+        clock.At(110.7f, twin.ClearTwisters);
 
         clock.At(112f, twin.CastDeathSentence);
         clock.At(112f, darnus.CastRavensbeak);

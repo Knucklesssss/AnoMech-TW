@@ -81,7 +81,7 @@ internal static class UcobRoomChecks
     // starts and when it runs out. The host's word goes.
     private static void CheckPressTiming(UcobStrat strat)
     {
-        const float blaze = 215.9f - UcobP2Scenario.SeventhUmbral;
+        const float blaze = 216.8f - UcobP2Scenario.SeventhUmbral;
         const float between = Lag * Step / 2;
         PartyRole[] room = [PartyRole.RegenHealer, PartyRole.MainTank, PartyRole.MeleeDpsA];
         Check(Play(SeventhUmbral, strat, room, pressAt: blaze - 8f - between).Death == null, "A limit break that still holds on the host saves everyone.");

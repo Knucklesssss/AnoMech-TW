@@ -83,7 +83,14 @@ public sealed class UcobStage(SimWorld world)
         if ((free ?? AddHelper(caster)) is not { } helper) return;
         helper.FreeAt = now + seconds + 1.5f;
         helper.Model.SetPosition(new Placement(Flat3(at), Facing(at, toward)));
-        helper.Model.Cast(action, castSeconds: seconds, targetId: onto?.GameObjectId);
+        CastBar(helper.Model, action, seconds, onto);
+    }
+
+    // Takes effect `seconds` from now. In a real log every bar is full 0.3s before that.
+    public static void CastBar(SimEnemy? caster, uint action, float seconds, SimCharacter? onto = null, Vector2? at = null)
+    {
+        var lag = seconds > 0f ? 0.3f : 0f;
+        caster?.Cast(action, targetLocation: at is { } spot ? Flat3(spot) : null, castSeconds: seconds - lag, targetId: onto?.GameObjectId, fireDelay: lag);
     }
 
     private Helper? AddHelper(uint caster)

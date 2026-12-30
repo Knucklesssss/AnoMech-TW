@@ -8,7 +8,7 @@ namespace AnoMech.Scenarios.Ucob.P1;
 public static class UcobP1OpeningLayout
 {
     public const float StackAt = 12.6f;
-    public const float ReturnAt = 19f;
+    public const float ReturnAt = 19.6f;
     private const float DodgeDistance = 3f;
 
     public static readonly Vector2 Boss = UcobP1Arena.Marker1;

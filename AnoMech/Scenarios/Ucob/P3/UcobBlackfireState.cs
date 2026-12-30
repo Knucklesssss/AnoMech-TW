@@ -8,14 +8,15 @@ using static AnoMech.Scenarios.Ucob.UcobRules;
 namespace AnoMech.Scenarios.Ucob.P3;
 
 // Blackfire: Nael in the north, at Bahamut's right hand and Twintania's left. Spots are read off minto's guide
-// (P3a images 26 to 37); tuuf's differs in who goes where.
+// (P3a images 26 to 37); tuuf's differs in who goes where. The towers are where the group's own logs have them:
+// minto draws the southern two 6y too near.
 public sealed class UcobBlackfireState : UcobTrioState
 {
     private const float BesidesTheColumn = 0.6f;
     private static readonly float[] Column = [0f, -4.8f, -9.4f, -14f, -19.8f];
 
     // North-west, south-west, north-east, south-east.
-    private static readonly Vector2[] TowerSpots = [new(-10f, -9f), new(-10f, 3.5f), new(10f, -9f), new(10f, 3.5f)];
+    private static readonly Vector2[] TowerSpots = [new(-9.9f, -9.9f), new(-9.9f, 9.9f), new(9.9f, -9.9f), new(9.9f, 9.9f)];
 
     // tuuf's H2, once H3 is marked: from the west to the south-east tower, between the fire and the stack.
     private static readonly Vector2[] RoundTheFire = [new(-7.3f, 3f), new(-3.5f, 7.6f), new(4f, 7.6f)];
@@ -63,11 +64,11 @@ public sealed class UcobBlackfireState : UcobTrioState
     public Vector2 WaitSpot(PartyRole role) => Tower(role) switch
     {
         0 => OnField(new Vector2(-17f, -9f)),
-        1 => OnField(new Vector2(-17.5f, 3.5f)),
+        1 => OnField(new Vector2(-17f, 6.5f)),
         2 => OnField(new Vector2(17f, -9f)),
-        3 => OnField(new Vector2(17.5f, 3.5f)),
+        3 => OnField(new Vector2(17f, 6.5f)),
         // tuuf's leave room for whoever crosses over.
-        _ => UcobMoves.Group(OnField(Tuuf ? new Vector2(-1.5f, 11.8f) : new Vector2(0f, 8.8f)), role),
+        _ => UcobMoves.Group(OnField(Tuuf ? new Vector2(-1.2f, 12.3f) : new Vector2(0f, 8.8f)), role),
     };
 
     public Vector2? CrossOver(PartyRole role, int leg) => Tower(role) == 3 && Side(role) < 0f ? OnField(RoundTheFire[leg]) : null;
@@ -75,7 +76,7 @@ public sealed class UcobBlackfireState : UcobTrioState
     public Vector2? TowerSpot(PartyRole role) => Tower(role) is var tower and >= 0 ? OnField(TowerSpots[tower]) : null;
 
     public Vector2? BetweenTowers(PartyRole role)
-        => Tower(role) is var tower and >= 0 ? OnField(new Vector2(MathF.Sign(TowerSpots[tower].X) * 12.5f, -2.75f)) : null;
+        => Tower(role) is var tower and >= 0 ? OnField(new Vector2(MathF.Sign(TowerSpots[tower].X) * 12.5f, 0f)) : null;
 
     public Vector2 BehindBahamut(PartyRole role) => UcobMoves.Group(OnField(Tuuf ? new Vector2(-3.4f, -0.6f) : new Vector2(3f, 1.2f)), role);
 

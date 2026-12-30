@@ -14,6 +14,8 @@ internal static class UcobP4Checks
         for (var i = 0; i < 5; i++)
             Check(Play(new UcobP4Scenario("", 0f), 60f, 20f, null).Deaths.Length > 0, "P4: an idle party must not live.");
         foreach (var strat in Strats)
+        {
+            CheckTwisterTimes(new UcobP4Scenario("", 0f), 135f, strat, "P4", UcobConstants.ActionId.Twister, shows: 1.9f);
             for (var i = 0; i < 90 * repeats; i++)
             {
                 UcobP1SettingsWindow.Shared.Overrides.FarBaiter = (PartyRole)(2 + i % 6);
@@ -22,6 +24,7 @@ internal static class UcobP4Checks
                 Play(new UcobP4Scenario("", 0f), 135f, fps, (int)strat, $"{strat} P4 {i} baited by {(PartyRole)(2 + i % 6)}");
                 Play(new UcobP4Scenario("", UcobP4Scenario.SecondRound), 72f, fps, (int)strat, $"{strat} P4 second round {i}");
             }
+        }
         UcobP1SettingsWindow.Shared.Overrides.FarBaiter = baiter;
         Console.WriteLine("UCOB P4 checks passed.");
     }

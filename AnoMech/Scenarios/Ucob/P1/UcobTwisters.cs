@@ -8,12 +8,18 @@ using static AnoMech.Scenarios.Ucob.UcobConstants;
 
 namespace AnoMech.Scenarios.Ucob.P1;
 
-// Twisters left where the marked players stood. The first player to walk into one sets it off and it is
+// Twisters left at the feet of four players. The first player to walk into one sets it off and it is
 // gone; bots steer around the rest.
 public sealed class UcobTwisters(UcobStage stage)
 {
     private readonly List<(float Arms, Vector2 At, SimEventObject? Model, IObstacle Obstacle)> live = [];
     private float now;
+
+    public void SpawnUnder(IEnumerable<int> order)
+    {
+        var positions = stage.Positions();
+        Spawn(UcobP1Rules.TwisterTargets(order, positions).Select(i => positions[i]!.Value));
+    }
 
     public void Spawn(IEnumerable<Vector2> spots)
     {

@@ -16,10 +16,12 @@ public sealed class UcobHeavensfallState : UcobTrioState
     public const int Bursts = 8;
 
     private const float SideRadius = 21f;
-    private const float TowerDistance = 20.5f;
-    // The knockback carries everyone 11y, into their tower.
+    private const float TowerDistance = 22f;
+    // The knockback carries everyone 11y, to the near side of their tower.
     private const float RingRadius = 9f;
-    private const float StepAside = 10f;
+    private const float InTheTower = 20.5f;
+    // Far enough to leave one's own twister behind, short of the next player's.
+    private const float StepAside = 16f;
 
     private static readonly Vector2[] NaelInMiddle =
         [new(-0.91f, -0.2f), new(-0.9f, 0.19f), new(0.16f, -0.87f), new(-0.16f, -0.87f), new(0.91f, 0.22f), new(0.2f, 0.87f), new(-0.18f, 0.87f), new(0.91f, -0.17f)];
@@ -32,7 +34,7 @@ public sealed class UcobHeavensfallState : UcobTrioState
     private static readonly Vector2[] TuufSideSpots =
         [new(-1.6f, -18f), new(2.1f, -18f), new(-18.6f, -2.4f), new(18.6f, -2.4f), new(-18.6f, 1.3f), new(18.6f, 1.3f), new(-1.6f, 18.4f), new(2.2f, 18.2f)];
     // Each of a pair steps away from the other; clockwise is positive.
-    private static readonly float[] TuufStepAside = [-12f, 12f, 12f, -12f, -12f, 12f, 12f, -12f];
+    private static readonly float[] TuufStepAside = [-16f, 16f, 16f, -16f, -16f, 16f, 16f, -16f];
 
     // Clockwise from Nael on all three drawings. The tower at her feet belongs to the first of them.
     private static readonly PartyRole[] ClockwiseFromNael =
@@ -67,7 +69,7 @@ public sealed class UcobHeavensfallState : UcobTrioState
         FirstBurst = SimRandom.Current.Next(Bursts) * 22.5f;
         BurstTurn = SimRandom.Current.Next(2) == 0 ? 1 : -1;
         var nael = DegreesOf(BossSpot(UcobBoss.Nael));
-        // UNVERIFIED: eight of the sixteen points of the compass, at random.
+        // Eight of the sixteen points of the compass, at random.
         towers = Enumerable.Range(0, 16).Shuffle().Take(8).Order().Select(point => nael + point * 22.5f).ToArray();
     }
 
@@ -90,6 +92,8 @@ public sealed class UcobHeavensfallState : UcobTrioState
     public Vector2 SideStep(PartyRole role) => Turn(SideSpot(role), Tuuf ? TuufStepAside[(int)role] : StepAside);
 
     public Vector2 KnockbackSpot(PartyRole role) => Polar(RingRadius, TowerOf(role));
+
+    public Vector2 TowerSpot(PartyRole role) => Polar(InTheTower, TowerOf(role));
 
     // The bursts reach everywhere once. Two groups wait beside the first, step in behind it, and follow the rest round.
     public Vector2 BesideFirstBurst(PartyRole role) => Beside(role, radius: 17f, degrees: 26f);

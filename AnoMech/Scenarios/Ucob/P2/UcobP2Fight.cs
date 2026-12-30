@@ -84,7 +84,7 @@ public sealed class UcobP2Fight
         Nael.ChaseTank();
     }
 
-    public void CastFavor() => Nael.Model?.Cast(ActionId.BahamutsFavor, castSeconds: 3f);
+    public void CastFavor() => UcobStage.CastBar(Nael.Model, ActionId.BahamutsFavor, 3f);
 
     public void Say(int quote) => Nael.Say(state.Quotes[quote]);
 
@@ -103,7 +103,7 @@ public sealed class UcobP2Fight
     // Taunting is not simulated: she turns to the other tank on her own.
     public void LandRavensbeak()
     {
-        stage.Member(state.CurrentTank)?.AddStatus(StatusId.PiercingResistanceDown, 60f);
+        stage.Member(state.CurrentTank)?.AddStatus(StatusId.PiercingResistanceDown, 45f);
         var other = state.CurrentTank == PartyRole.MainTank ? PartyRole.OffTank : PartyRole.MainTank;
         if (stage.At(other) != null) state.CurrentTank = other;
         Nael.ChaseTank();

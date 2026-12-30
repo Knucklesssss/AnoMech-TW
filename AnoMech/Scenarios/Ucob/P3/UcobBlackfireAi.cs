@@ -16,10 +16,10 @@ public sealed class UcobBlackfireAi(string name) : IScenarioAi<UcobBlackfireStat
 
         clock.Move(0f, () => Everyone(role => Group(Vector2.Zero, role)), jitter: 0f);
         clock.Move(4.45f, () => Everyone(role => state.InColumn(1, role)), jitter: 0.1f);
-        clock.Move(5.65f, () => Everyone(role => state.InColumn(2, role)), jitter: 0.1f);
+        clock.Move(5.55f, () => Everyone(role => state.InColumn(2, role)), jitter: 0.1f);
         clock.Move(6.75f, () => Everyone(role => state.InColumn(3, role)), jitter: 0.1f);
-        clock.Move(7.95f, () => Everyone(role => state.InColumn(4, role)), jitter: 0.1f);
-        clock.Move(9.15f, () => Everyone(role => state.OffTheColumn(role)), jitter: 0.2f);
+        clock.Move(7.85f, () => Everyone(role => state.InColumn(4, role)), jitter: 0.1f);
+        clock.Move(9.05f, () => Everyone(role => state.OffTheColumn(role)), jitter: 0.2f);
         clock.Move(9.95f, () => Everyone(role => state.DownTheSide(role)));
 
         clock.Move(11.5f, () => Everyone(role => state.CrossOver(role, 0) ?? state.WaitSpot(role)));

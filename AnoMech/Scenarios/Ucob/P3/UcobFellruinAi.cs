@@ -21,7 +21,7 @@ public sealed class UcobFellruinAi(string name) : IScenarioAi<UcobFellruinState>
 
         if (state.DynamoFirst)
         {
-            clock.Move(9.25f, () => Everyone(role => StepIntoLine(role, atNaelsFeet: true)), jitter: 0f);
+            clock.Move(9.35f, () => Everyone(role => StepIntoLine(role, atNaelsFeet: true)), jitter: 0f);
             clock.Move(9.6f, () => Everyone(role => StepIntoLine(role) ?? state.ForTheDive(role)), jitter: 0.1f);
         }
         else
@@ -34,8 +34,8 @@ public sealed class UcobFellruinAi(string name) : IScenarioAi<UcobFellruinState>
         clock.Move(12.65f, () => Everyone(role => role.IsTank() ? null : state.HomeLink(role)));
         for (var time = 12.7f; time < 15f; time += 0.3f) clock.Move(time, () => Everyone(TakeLineHome), jitter: 0f);
 
-        clock.Move(16.6f, () => Everyone(role => role.IsTank() ? null : state.ForTheMeteors(role)));
-        clock.Move(20.1f, () => Everyone(role => state.BesideBahamut(role)));
+        clock.Move(16.7f, () => Everyone(role => role.IsTank() ? null : state.ForTheMeteors(role)));
+        clock.Move(19.8f, () => Everyone(role => state.BesideBahamut(role)));
         clock.Move(25.5f, () => Only(PartyRole.MainTank, state.TankSpot));
 
         Vector2? StepIntoLine(PartyRole role, bool atNaelsFeet = false) => role.IsTank() ? state.WingLine(role, stage.Positions(), atNaelsFeet) : null;

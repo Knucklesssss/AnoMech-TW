@@ -30,33 +30,32 @@ public sealed class UcobP1ThirdScenario : IScenario
             Arena.Marker1, Arena.Marker2));
 
         world.Events.Add(8.4f, p1.ShootFar);
-        world.Events.Add(9.6f, p1.ShootFar);
-        world.Events.Add(10.8f, p1.ShootFar);
-        world.Events.Add(12f, p1.ShootFar);
-        world.Events.Add(13.2f, p1.ShootFar);
+        world.Events.Add(9.55f, p1.ShootFar);
+        world.Events.Add(10.7f, p1.ShootFar);
+        world.Events.Add(11.9f, p1.ShootFar);
+        world.Events.Add(13.05f, p1.ShootFar);
 
-        world.Events.Add(14.2f, () => p1.CastGenerate(state.FirstOrbs));
+        world.Events.Add(14.25f, () => p1.CastGenerate(state.FirstOrbs));
 
         // Not bait: these follow one player, wherever anyone stands.
-        world.Events.Add(20.2f, p1.MarkFireball);
-        world.Events.Add(20.4f, p1.ShootHellTarget);
-        world.Events.Add(21.6f, p1.ShootHellTarget);
-        world.Events.Add(22.8f, p1.ShootHellTarget);
-        world.Events.Add(24f, p1.ShootHellTarget);
-        world.Events.Add(25.2f, p1.ShootHellTarget);
-        world.Events.Add(27.4f, p1.ResolveFireball);
+        world.Events.Add(20.4f, p1.MarkFireball);
+        world.Events.Add(20.6f, p1.ShootHellTarget);
+        world.Events.Add(21.75f, p1.ShootHellTarget);
+        world.Events.Add(22.9f, p1.ShootHellTarget);
+        world.Events.Add(24.1f, p1.ShootHellTarget);
+        world.Events.Add(25.25f, p1.ShootHellTarget);
+        world.Events.Add(27.6f, p1.ResolveFireball);
 
-        world.Events.Add(32.4f, p1.CastDeathSentence);
-        world.Events.Add(36.4f, p1.ResolveDeathSentence);
-        world.Events.Add(39.4f, p1.Plummet);
+        world.Events.Add(32.7f, p1.CastDeathSentence);
+        world.Events.Add(36.7f, p1.ResolveDeathSentence);
+        world.Events.Add(39.9f, p1.Plummet);
 
         // The orbs are already flying when the twisters drop.
-        world.Events.Add(43.4f, () => p1.CastGenerate(state.SecondOrbs));
-        world.Events.Add(47.4f, p1.CastTwister);
-        world.Events.Add(49.4f, p1.MarkTwisterSpots);
-        world.Events.Add(49.7f, p1.SpawnTwisters);
-        world.Events.Add(54.4f, p1.Plummet);
-        world.Events.Add(55.7f, p1.ClearTwisters);
+        world.Events.Add(44f, () => p1.CastGenerate(state.SecondOrbs));
+        world.Events.Add(48.1f, p1.CastTwister);
+        world.Events.Add(50f, p1.SpawnTwisters);
+        world.Events.Add(55.3f, p1.Plummet);
+        world.Events.Add(57f, p1.ClearTwisters);
     }
 
     public void Tick(float delta, float elapsed) => fight?.Tick(delta);

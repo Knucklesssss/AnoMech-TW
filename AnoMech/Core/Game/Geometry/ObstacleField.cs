@@ -121,7 +121,8 @@ public sealed class ObstacleField
         }
         if (blocking == null) return desired;
 
-        var normal = blocking.Normal(pos);
+        // Taken a hair ahead: one that shows right underfoot has no way out of its own at its centre.
+        var normal = blocking.Normal(pos + desired * 0.01f);
 
         // Already heading outward / around it — don't fight the desired direction.
         if (Vector2.Dot(desired, normal) >= 0f) return desired;

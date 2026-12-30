@@ -31,7 +31,7 @@ public static class UcobP2Layout
 
     // The second diver's first hypernova; the next falls on the way to marker C.
     public static readonly Vector2 SouthNova = new(0f, 13.9f);
-    private static readonly Vector2 WestOfMarkerC = new(-11f, 12f);
+    private static readonly Vector2 WestOfMarkerC = new(-8.8f, 16.6f);
 
     private const float ChariotDistance = 10f;
     private const float DynamoDistance = 2.5f;
@@ -60,9 +60,11 @@ public static class UcobP2Layout
     public static Vector2 Home(UcobP2State state, PartyRole role)
         => role == state.CurrentTank ? TankSpot : Group(Four, role);
 
-    // A dragon due south among the first two passes over marker C as the second diver leaves it.
-    public static Vector2 BackFromMarkerC(UcobP2State state)
-        => state.Dragons[1].Spot == 4 ? WestOfMarkerC : Group(Four, state.Divers[1]);
+    // Where the second dive's line is fixed. With a dragon due south among the first two, their dive passes over marker C.
+    public static Vector2 SecondBait(UcobP2State state) => state.Dragons[1].Spot == 4 ? WestOfMarkerC : MarkerC;
+
+    // Where the third round's second circle is dropped: south-east when the first one fell on marker A, on Nael's tank.
+    public static Vector2 ThirdRoundStack(UcobP2State state) => Vector2.Distance(state.Whites[2], MarkerA) < 5.3f ? new Vector2(8f, 3f) : MarkerA;
 
     // Where the two lightning players of a round go, west one first; null for the rest.
     public static Vector2? Lightning(UcobP2State state, int round, PartyRole role)

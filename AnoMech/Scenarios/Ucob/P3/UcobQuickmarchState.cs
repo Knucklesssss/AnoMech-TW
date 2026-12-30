@@ -37,7 +37,6 @@ public sealed class UcobQuickmarchState : UcobTrioState
     ];
     private static readonly Vector2 TuufStack = new(0f, 8.6f);
 
-    public bool NaelIsWest { get; }
     public IReadOnlyList<PartyRole> SpreadTargets { get; }
     public IReadOnlyList<PartyRole> PuddleTargets { get; }
     // A healer and a DPS.
@@ -48,18 +47,18 @@ public sealed class UcobQuickmarchState : UcobTrioState
 
     public UcobQuickmarchState(UcobOverrides overrides, UcobStrat strat = UcobStrat.Minto) : base(strat, AnyCompassPoint())
     {
-        NaelIsWest = SimRandom.Current.Next(2) == 0;
         SpreadTargets = [.. overrides.Draw(Healers, 2), .. overrides.Draw(Dps, 2)];
         PuddleTargets = overrides.Draw(Everyone, 4);
         WingTargets = [overrides.Draw(Healers, 1)[0], overrides.Draw(Dps, 1)[0]];
     }
 
-    public Vector2 BossSpot(UcobBoss boss) => OnField(boss switch
+    // The same way round in every pull of a real log.
+    public Vector2 BossSpot(UcobBoss boss) => OnField(new Vector2(boss switch
     {
-        UcobBoss.Bahamut => new Vector2(0f, -UcobTrio.Edge),
-        UcobBoss.Nael => new Vector2(NaelIsWest ? -11f : 11f, -19f),
-        _ => new Vector2(NaelIsWest ? 11f : -11f, -19f),
-    });
+        UcobBoss.Bahamut => 0f,
+        UcobBoss.Nael => 10f,
+        _ => -10f,
+    }, -UcobTrio.Edge));
 
     public Vector2 South(Vector2 from) => from + OnField(Vector2.UnitY);
 

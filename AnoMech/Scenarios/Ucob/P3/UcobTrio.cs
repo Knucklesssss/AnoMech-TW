@@ -31,7 +31,6 @@ public sealed class UcobTrio
     private readonly UcobPuddles shaken;
     private readonly UcobOrbs orbs;
     private readonly Dictionary<UcobBoss, (Vector2 From, Vector2 Direction)> dives = [];
-    private readonly List<Vector2> twisterSpots = [];
     private readonly List<Vector2> puddles = [];
     private readonly List<SimTether> wings = [];
     private readonly Dictionary<UcobDragon, (SimEnemy? Model, Vector2 From, Vector2 Direction)> dragons = [];
@@ -86,7 +85,7 @@ public sealed class UcobTrio
     }
 
     // The trio's own cast; the bosses come up some seconds after it.
-    public void CastTrio(uint action) => bahamut?.Cast(action, castSeconds: 4f);
+    public void CastTrio(uint action) => CastBar(bahamut, action, 4f);
 
     public void Vanish()
     {
@@ -138,12 +137,12 @@ public sealed class UcobTrio
         if (Model(boss) is not { } model || !dives.TryGetValue(boss, out var dive)) return;
         model.SetPosition(new Placement(Flat3(dive.From), Facing(dive.From, dive.From + dive.Direction)));
         away.Add(boss);
-        model.Cast(boss switch
+        CastBar(model, boss switch
         {
             UcobBoss.Bahamut => ActionId.MegaflareDive,
             UcobBoss.Nael => ActionId.LunarDive,
             _ => ActionId.TwistingDive,
-        }, castSeconds: 4f);
+        }, 4f);
     }
 
     public void LandDive(UcobBoss boss)
@@ -170,7 +169,7 @@ public sealed class UcobTrio
         var onto = stage.At(target) ?? Vector2.Zero;
         dragons[dragon] = (model, from, Vector2.Normalize(onto - from));
         model?.SetPosition(new Placement(Flat3(from), Facing(from, onto)));
-        model?.Cast(ActionId.Cauterize + (uint)dragon, castSeconds: 4f);
+        CastBar(model, ActionId.Cauterize + (uint)dragon, 4f);
     }
 
     public void LandDragonDive(UcobDragon dragon)
@@ -181,14 +180,7 @@ public sealed class UcobTrio
 
     public void HideDragon(UcobDragon dragon) => dragons[dragon].Model?.SetVisible(false);
 
-    public void MarkTwisterSpots()
-    {
-        var positions = stage.Positions();
-        twisterSpots.Clear();
-        twisterSpots.AddRange(UcobP1Rules.TwisterTargets(state.TwisterOrder, positions).Select(i => positions[i]!.Value));
-    }
-
-    public void SpawnTwisters() => twisters.Spawn(twisterSpots);
+    public void SpawnTwisters() => twisters.SpawnUnder(state.TwisterOrder);
 
     public void ClearTwisters() => twisters.Clear();
 
@@ -249,13 +241,18 @@ public sealed class UcobTrio
             wings.Add(stage.World.Tether(End.Passable(stage.Member(role)), bahamut, TetherId.TempestWing));
     }
 
+    public void CastWings()
+    {
+        var holder = wings.Select(Holder).FirstOrDefault(role => role != null);
+        bahamut?.Cast(ActionId.TempestWing, castSeconds: 0f, targetId: holder is { } role ? stage.Member(role)?.GameObjectId : null);
+    }
+
     public void LandWings()
     {
         var holders = wings.Select(Holder).OfType<PartyRole>().ToArray();
         foreach (var wing in wings) wing.Despawn();
         wings.Clear();
         if (holders.Length == 0) return;
-        bahamut?.Cast(ActionId.TempestWing, castSeconds: 0f, targetId: stage.Member(holders[0])?.GameObjectId);
         CastOnEach(ActionId.TempestWingHit, holders);
         stage.Kill(Rules.WingVictims(stage.Positions(), holders.Select(role => (int)role).ToArray()), "被風暴之翼吹走");
     }
@@ -295,7 +292,7 @@ public sealed class UcobTrio
     public void CastOrbs(IEnumerable<PartyRole> targets)
     {
         if (twintania == null) return;
-        twintania.Cast(ActionId.Generate, castSeconds: 3f);
+        CastBar(twintania, ActionId.Generate, 3f);
         orbs.Spawn(Flat2(twintania.Position), targets.Where(role => stage.At(role) != null));
     }
 
@@ -306,6 +303,8 @@ public sealed class UcobTrio
         Nael.DropMeteor(target);
         stage.Kill(Overlapped(stage.Positions(), [(int)target], UcobNael.StreamRadius), "隕石流沒有散開");
     }
+
+    public void CastHeavensfall() => CastBar(Nael.Model, ActionId.Heavensfall, 3f);
 
     public void Heavensfall()
     {
@@ -335,12 +334,12 @@ public sealed class UcobTrio
         stage.Kill(Rules.StackVictims(stage.Positions(), at, Rules.FireballRadius, Rules.FireballSharers), "火球分攤人數不足");
     }
 
-    public void CastProfusion() => twintania?.Cast(ActionId.AethericProfusion, castSeconds: 5f);
+    public void CastProfusion() => CastBar(twintania, ActionId.AethericProfusion, 5f);
 
     public void LandProfusion()
         => stage.Kill(Living(stage.Positions()).Where(i => !UcobP1Rules.InNeurolink(stage.Positions()[i]!.Value, Neurolinks)), "乙太失控時不在拘束裝置裡");
 
-    public void CastGigaflare() => bahamut?.Cast(ActionId.Gigaflare, castSeconds: 6f);
+    public void CastGigaflare() => CastBar(bahamut, ActionId.Gigaflare, 6f);
 
     public void FlareBreath()
     {
@@ -350,7 +349,7 @@ public sealed class UcobTrio
         stage.Kill(Rules.BreathVictims(stage.Positions(), (int)Tank, Flat2(bahamut.Position)), "被火光吐息掃到");
     }
 
-    public void CastFlatten() => bahamut?.Cast(ActionId.Flatten, castSeconds: 4f, targetId: stage.Member(Tank)?.GameObjectId);
+    public void CastFlatten() => CastBar(bahamut, ActionId.Flatten, 4f, stage.Member(Tank));
 
     private SimEnemy? Model(UcobBoss boss) => boss switch
     {

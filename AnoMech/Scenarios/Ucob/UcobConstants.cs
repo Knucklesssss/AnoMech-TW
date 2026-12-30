@@ -142,7 +142,6 @@ public static class UcobConstants
         public const ushort Firescorched = 464;
         public const ushort Icebitten = 465;
         public const ushort Thunderstruck = 466;
-        // UNVERIFIED: the "greatly lowered" row, like the slashing one P1 uses.
         public const ushort PiercingResistanceDown = 1435;
         public const ushort LohsDaih = 1437;
     }

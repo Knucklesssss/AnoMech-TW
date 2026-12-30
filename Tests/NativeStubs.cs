@@ -215,11 +215,12 @@ namespace AnoMech.Core.SimObjects
         bool IsVisible = true, Placement? Placement = null, uint? ModelCharaId = null,
         float? Scale = null, float? HitboxRadius = null);
     public sealed record RecordedCast(float Time, uint ActionId, Vector3 SourcePosition,
-        ulong? TargetId, float CastSeconds, float FireDelay, SimEnemy Caster);
+        ulong? TargetId, float CastSeconds, float FireDelay, SimEnemy Caster, float Rotation);
 
     public sealed class SimEnemy(SimWorld world, EnemySpawnConfig config, uint id)
     {
         public Vector3 Position { get; private set; } = config.Placement?.Position ?? default;
+        private float rotation = config.Placement?.Rotation ?? 0f;
         // Its model takes some frames to load; until then the client shows nothing of what it casts.
         private readonly float loadedAt = world.Elapsed + 0.5f;
         private SimCharacter? followed;
@@ -239,13 +240,13 @@ namespace AnoMech.Core.SimObjects
         public void Cast(uint actionId, Vector3? targetLocation = null, float castSeconds = 0f,
             ulong? targetId = null, float fireDelay = 0f)
         {
-            busy = castSeconds > 0f ? castSeconds : 0.6f;
+            busy = castSeconds > 0f ? castSeconds + fireDelay : 0.6f;
             if (world.Elapsed < loadedAt) world.UnseenCasts.Add($"{actionId} at {world.Elapsed:F2}");
-            world.Casts.Add(new(world.Elapsed, actionId, Position, targetId, castSeconds, fireDelay, this));
+            world.Casts.Add(new(world.Elapsed, actionId, Position, targetId, castSeconds, fireDelay, this, rotation));
         }
         public void Face(SimCharacter target) { }
         public void AddStatusParam(ushort statusId, int param) { }
-        public void SetPosition(Placement placement) => Position = placement.Position;
+        public void SetPosition(Placement placement) => (Position, rotation) = (placement.Position, placement.Rotation);
         public void Follow(SimCharacter? target = null, float speed = 6f, float? stopDistance = null)
         {
             followed = target;
@@ -354,7 +355,8 @@ namespace AnoMech.Core
     }
     public static class ChatOutput
     {
-        public static void Coach(string text) { }
+        public static List<string> Lines { get; } = [];
+        public static void Coach(string text) => Lines.Add(text);
     }
 }
 

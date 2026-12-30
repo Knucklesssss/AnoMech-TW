@@ -31,9 +31,10 @@ public sealed class UcobP2Dragons(UcobStage stage, UcobCooldowns cooldowns, Ucob
             models[(int)dragon] = stage.Spawn(BaseIds[(int)dragon], NameIds[(int)dragon], Rules.DragonSpot(spot), Vector2.Zero);
     }
 
-    public void Leave()
+    // Each flies off once its own dive is over.
+    public void Leave(int dive)
     {
-        foreach (var model in models) model?.Despawn();
+        foreach (var (_, model, _) in Divers(dive)) model?.Despawn();
     }
 
     public void Tick(float delta, Vector2?[] positions)
@@ -92,9 +93,10 @@ public sealed class UcobP2Dragons(UcobStage stage, UcobCooldowns cooldowns, Ucob
         else member.AddStatus(status, Rules.FireIceSeconds);
     }
 
+    public void CastLightning() => models[(int)UcobDragon.Thunderwing]?.Cast(ActionId.ChainLightning, castSeconds: 0f);
+
     public void MarkLightning(int round)
     {
-        models[(int)UcobDragon.Thunderwing]?.Cast(ActionId.ChainLightning, castSeconds: 0f);
         foreach (var role in state.Lightning[round]) stage.Member(role)?.AddStatus(StatusId.Thunderstruck, Rules.LightningSeconds);
     }
 
@@ -123,7 +125,7 @@ public sealed class UcobP2Dragons(UcobStage stage, UcobCooldowns cooldowns, Ucob
     {
         var baiter = stage.At(state.WhiteBaits[circle]) ?? Vector2.Zero;
         state.Whites[circle] = baiter;
-        models[(int)UcobDragon.FangOfLight]?.Cast(ActionId.WingsOfSalvation, targetLocation: UcobStage.Flat3(baiter), castSeconds: 3f);
+        UcobStage.CastBar(models[(int)UcobDragon.FangOfLight], ActionId.WingsOfSalvation, 3f, at: baiter);
     }
 
     public void LandWhite(int circle)
@@ -140,7 +142,7 @@ public sealed class UcobP2Dragons(UcobStage stage, UcobCooldowns cooldowns, Ucob
         => (dive switch { 0 => state.Dragons.Take(2), 1 => state.Dragons.Skip(2).Take(1), _ => state.Dragons.Skip(3) })
             .Select(d => (Rules.DragonSpot(d.Spot), models[(int)d.Dragon], ActionId.Cauterize + (uint)d.Dragon));
 
-    // As the marker goes out: from here on the diver may leave. Read off minto's P2 video.
+    // The line follows its target long after the marker is gone, in a real log until 0.3s before the dragon starts its cast.
     public void AimDive(int dive) => aims[dive] = stage.At(state.Divers[dive]) ?? Vector2.Zero;
 
     public void CastDive(int dive)
@@ -148,7 +150,7 @@ public sealed class UcobP2Dragons(UcobStage stage, UcobCooldowns cooldowns, Ucob
         foreach (var (from, model, action) in Divers(dive))
         {
             model?.SetPosition(new Placement(UcobStage.Flat3(from), UcobStage.Facing(from, aims[dive])));
-            model?.Cast(action, castSeconds: 4f);
+            UcobStage.CastBar(model, action, 4f);
         }
     }
 

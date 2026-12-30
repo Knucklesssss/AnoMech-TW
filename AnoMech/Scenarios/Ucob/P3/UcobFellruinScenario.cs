@@ -16,20 +16,21 @@ public sealed class UcobFellruinScenario() : UcobTrioScenario<State>("災厄的�
             foreach (var boss in Enum.GetValues<UcobBoss>()) trio.Show(boss, state.Link(boss), Vector2.Zero);
         });
         clock.At(4.4f, () => trio.Nael.Say(state.Quote));
-        clock.At(9.2f, () => trio.TetherWings(state.WingTargets));
+        clock.At(9.3f, () => trio.TetherWings(state.WingTargets));
         clock.At(9.5f, () => trio.Nael.Do(state.Quote.Moves[0], state.DiveOrder));
-        clock.At(11.1f, trio.CastProfusion);
-        clock.At(12.6f, () => trio.Nael.Do(state.Quote.Moves[1], state.DiveOrder));
-        clock.At(16.1f, trio.LandProfusion);
-        clock.At(16.5f, trio.LandWings);
-        clock.At(18.7f, () => trio.Return(state.Link(UcobBoss.Bahamut)));
-        clock.At(18.8f, trio.CastGigaflare);
-        clock.At(20f, () => trio.Nael.Do(state.Quote.Moves[2], state.DiveOrder));
-        clock.At(21.5f, () => trio.Hide(UcobBoss.Nael));
-        clock.At(21.5f, () => trio.Hide(UcobBoss.Twintania));
+        clock.At(11.4f, trio.CastProfusion);
+        clock.At(12.5f, () => trio.Nael.Do(state.Quote.Moves[1], state.DiveOrder));
+        clock.At(15.4f, trio.CastWings);
+        clock.At(16.4f, trio.LandProfusion);
+        clock.At(16.6f, trio.LandWings);
+        clock.At(18.5f, () => trio.Return(state.Link(UcobBoss.Bahamut)));
+        clock.At(18.6f, trio.CastGigaflare);
+        clock.At(19.7f, () => trio.Nael.Do(state.Quote.Moves[2], state.DiveOrder));
+        clock.At(21.2f, () => trio.Hide(UcobBoss.Nael));
+        clock.At(21.2f, () => trio.Hide(UcobBoss.Twintania));
 
-        clock.At(30.2f, trio.FlareBreath);
-        clock.At(35.4f, trio.CastFlatten);
-        clock.At(44.6f, trio.FlareBreath);
+        clock.At(29.9f, trio.FlareBreath);
+        clock.At(35f, trio.CastFlatten);
+        clock.At(44.2f, trio.FlareBreath);
     }
 }

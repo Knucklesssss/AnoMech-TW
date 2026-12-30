@@ -25,13 +25,12 @@ public sealed class UcobP1OpeningScenario : IScenario
         world.Events.Add(6.5f, p1.Plummet);
         world.Events.Add(10.5f, p1.MarkFireball);
         world.Events.Add(10.6f, p1.CastTwister);
-        world.Events.Add(12.6f, p1.MarkTwisterSpots);
-        world.Events.Add(12.9f, p1.SpawnTwisters);
+        world.Events.Add(12.5f, p1.SpawnTwisters);
         world.Events.Add(15.8f, p1.ResolveFireball);
-        world.Events.Add(18.9f, p1.ClearTwisters);
+        world.Events.Add(19.5f, p1.ClearTwisters);
         world.Events.Add(19.9f, p1.CastDeathSentence);
         world.Events.Add(23.9f, p1.ResolveDeathSentence);
-        world.Events.Add(27f, p1.Plummet);
+        world.Events.Add(27.1f, p1.Plummet);
     }
 
     public void Tick(float delta, float elapsed) => fight?.Tick(delta);

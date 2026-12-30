@@ -31,7 +31,7 @@ public sealed class UcobGoldenBahamut(UcobStage stage)
     public void CastMornAfah(IReadOnlyList<PartyRole> order)
     {
         stackedOn = order.FirstOrDefault(role => stage.At(role) != null);
-        model?.Cast(ActionId.MornAfah, castSeconds: 6f, targetId: stage.Member(stackedOn)?.GameObjectId);
+        UcobStage.CastBar(model, ActionId.MornAfah, 6f, stage.Member(stackedOn));
     }
 
     // The guide: it takes everyone who is still alive.
@@ -46,7 +46,7 @@ public sealed class UcobGoldenBahamut(UcobStage stage)
     {
         if (stage.Member(tank) is not { } target) return;
         model?.Face(target);
-        model?.Cast(ActionId.AkhMorn, castSeconds: 4f, targetId: target.GameObjectId);
+        UcobStage.CastBar(model, ActionId.AkhMorn, 4f, target);
     }
 
     public void LandAkhMorn() => stage.Kill(UcobP5Rules.AkhMornVictims(stage.Positions(), (int)tank), "死亡輪迴沒有分攤也沒有無敵，或不是坦克卻被掃到");
@@ -58,7 +58,7 @@ public sealed class UcobGoldenBahamut(UcobStage stage)
         LandAkhMorn();
     }
 
-    public void CastExaflare() => model?.Cast(ActionId.Exaflare, castSeconds: 4f);
+    public void CastExaflare() => UcobStage.CastBar(model, ActionId.Exaflare, 4f);
 
-    public void CastEnrage() => model?.Cast(ActionId.MornAfahEnrage, castSeconds: 10f);
+    public void CastEnrage() => UcobStage.CastBar(model, ActionId.MornAfahEnrage, 10f);
 }

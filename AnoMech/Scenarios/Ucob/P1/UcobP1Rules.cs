@@ -35,7 +35,7 @@ public static class UcobP1Rules
     // The guides say 15y, which leaves out her hitbox (3.96).
     public const float FarHellDistance = 18f;
 
-    // Tanks live through it, in a real log even with the slashing debuff still on them.
+    // The tanks belong in it.
     public static List<int> PlummetVictims(Vector2?[] positions, Vector2 boss, Vector2 aim)
         => InCone(positions, boss, Vector2.Normalize(aim - boss), PlummetRange, PlummetHalfAngle)
             .Where(i => !((PartyRole)i).IsTank()).ToList();

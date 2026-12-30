@@ -56,11 +56,10 @@ public sealed class UcobP2State
         // The third fire is shared by everyone but the second's target, so it never follows them.
         if (fires[2] == fires[1]) fires[2] = Everyone.Shuffle().First(role => role != fires[1]);
         FireTargets = fires;
-        Lightning = OnceEach(overrides, from, (38.2f, 2), (63.1f, 2), (81.8f, 2), (108.9f, 2))
+        Lightning = OnceEach(overrides, from, (38.2f, 2), (63.4f, 2), (82.5f, 2), (109.7f, 2))
             .Select(pair => pair.OrderBy(role => Array.IndexOf(westToEast, role)).ToArray()).ToArray();
-        Dooms = OnceEach(overrides, from, (47.9f, 2), (76.9f, 3), (112.7f, 3));
-        // UNVERIFIED: that the circles pass over Nael's tank.
-        WhiteBaits = Enumerable.Range(0, 8).Select(_ => Everyone.Except([PartyRole.MainTank]).Shuffle().First()).ToArray();
+        Dooms = OnceEach(overrides, from, (48.3f, 2), (77.4f, 3), (113.5f, 3));
+        WhiteBaits = Enumerable.Range(0, 8).Select(_ => Everyone.Shuffle().First()).ToArray();
         UcobQuote[][] random = [UcobQuote.DynamoFirst, UcobQuote.BeamFirst, UcobQuote.DiveFirst];
         var fifth = SimRandom.Current.Next(3);
         var sixth = (fifth + 1 + SimRandom.Current.Next(2)) % 3;

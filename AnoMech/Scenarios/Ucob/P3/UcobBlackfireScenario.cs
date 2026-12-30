@@ -13,18 +13,18 @@ public sealed class UcobBlackfireScenario() : UcobTrioScenario<State>("黑炎的
         clock.At(3.3f, () => trio.Show(UcobBoss.Nael, state.BossSpot(UcobBoss.Nael), Vector2.Zero));
         clock.At(3.3f, () => trio.Show(UcobBoss.Twintania, state.BossSpot(UcobBoss.Twintania), Vector2.Zero));
         clock.At(3.3f, () => trio.Show(UcobBoss.Bahamut, state.BossSpot(UcobBoss.Bahamut), Vector2.Zero));
-        clock.At(3.5f, () => trio.MarkDive(UcobBoss.Bahamut, state.DiveTarget));
-        clock.At(3.5f, () => trio.AimDive(UcobBoss.Bahamut, state.DiveTarget));
+        clock.At(4.3f, () => trio.MarkDive(UcobBoss.Bahamut, state.DiveTarget));
+        clock.At(4.3f, () => trio.AimDive(UcobBoss.Bahamut, state.DiveTarget));
 
         clock.At(4.4f, () => trio.ShootHell(state.HellTargets[0]));
-        clock.At(4.5f, () => trio.CastDive(UcobBoss.Bahamut));
-        clock.At(5.6f, () => trio.ShootHell(state.HellTargets[1]));
+        clock.At(4.4f, () => trio.CastDive(UcobBoss.Bahamut));
+        clock.At(5.5f, () => trio.ShootHell(state.HellTargets[1]));
         clock.At(6.7f, () => trio.ShootHell(state.HellTargets[2]));
         clock.At(7.4f, () => trio.Nael.Do(UcobNaelMove.ThermionicBeam, state.BeamOrder));
-        clock.At(7.9f, () => trio.ShootHell(state.HellTargets[3]));
-        clock.At(8.5f, () => trio.LandDive(UcobBoss.Bahamut));
-        clock.At(9.1f, () => trio.ShootHell(state.HellTargets[4]));
-        clock.At(9.7f, () => trio.Hide(UcobBoss.Bahamut));
+        clock.At(7.8f, () => trio.ShootHell(state.HellTargets[3]));
+        clock.At(8.4f, () => trio.LandDive(UcobBoss.Bahamut));
+        clock.At(9f, () => trio.ShootHell(state.HellTargets[4]));
+        clock.At(9.6f, () => trio.Hide(UcobBoss.Bahamut));
 
         clock.At(10.4f, () => trio.CastTowers(state.Towers));
         clock.At(11.3f, () => trio.MarkStack(state.StackTargets));
@@ -32,11 +32,11 @@ public sealed class UcobBlackfireScenario() : UcobTrioScenario<State>("黑炎的
         clock.At(14.5f, () => trio.DropNova(state.NovaTargets[0]));
         clock.At(16.1f, () => trio.DropNova(state.NovaTargets[1]));
         clock.At(16.4f, () => trio.LandStack(state.StackTargets));
-        clock.At(17.8f, () => trio.DropNova(state.NovaTargets[2]));
+        clock.At(17.7f, () => trio.DropNova(state.NovaTargets[2]));
         clock.At(18.4f, () => trio.LandTowers(state.Towers));
         clock.At(18.6f, () => trio.Return(Vector2.Zero));
         clock.At(18.7f, trio.CastGigaflare);
-        clock.At(19.4f, () => trio.DropNova(state.NovaTargets[3]));
+        clock.At(19.3f, () => trio.DropNova(state.NovaTargets[3]));
         clock.At(21f, () => trio.Hide(UcobBoss.Nael));
 
         clock.At(33.9f, trio.FlareBreath);

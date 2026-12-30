@@ -28,8 +28,8 @@ public static class UcobP2Rules
 
     // In the phase's own seconds: when the main tank has her in the first place, and when Ravensbeak lands.
     public const float MainTankTakesNael = 24.6f;
-    public const float FirstTankSwap = 132.4f;
-    public const float SecondTankSwap = 199.4f;
+    public const float FirstTankSwap = 133.4f;
+    public const float SecondTankSwap = 200.1f;
 
     // The pillar's eight cones; the second wave fills the gaps of the first.
     public static IEnumerable<Vector2> ConeDirections(int wave)

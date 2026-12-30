@@ -1,4 +1,6 @@
 using System.Numerics;
+using AnoMech.Core;
+using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
@@ -6,6 +8,7 @@ using AnoMech.Scenarios.Ucob;
 using AnoMech.Scenarios.Ucob.P1;
 using static AnoMech.Scenarios.Ucob.P1.UcobP1Arena;
 using static AnoMech.Scenarios.Ucob.P1.UcobP1Rules;
+using static AnoMech.Scenarios.Ucob.UcobConstants;
 using static UcobSim;
 
 internal static class UcobP1Checks
@@ -24,6 +27,13 @@ internal static class UcobP1Checks
         CheckOrbs();
         CheckState();
         CheckUnattended();
+        CheckTimelines();
+        foreach (var strat in Strats)
+        {
+            CheckTwisterTimes(new UcobP1OpeningScenario(), 30f, strat, "P1 opening", UcobConstants.ActionId.Twister, shows: 1.9f);
+            CheckTwisterTimes(new UcobP1SecondScenario(), 52f, strat, "P1 74%", UcobConstants.ActionId.Twister, shows: 1.9f);
+            CheckTwisterTimes(new UcobP1ThirdScenario(), 58f, strat, "P1 44%", UcobConstants.ActionId.Twister, shows: 1.9f);
+        }
         // Every pick at 20 fps, where a step is longest; UCOB_REPEATS soaks the bots' random offsets at 60 as well.
         var repeats = int.TryParse(Environment.GetEnvironmentVariable("UCOB_REPEATS"), out var n) ? n : 0;
         CheckEveryPick(20f);
@@ -49,7 +59,34 @@ internal static class UcobP1Checks
     private static void CheckPlummet()
     {
         var at = Positions((0, new Vector2(0, -5)), (1, new Vector2(1, -5)), (4, new Vector2(2, -6)), (5, new Vector2(0, 5)), (6, new Vector2(0, -13)));
-        Check(PlummetVictims(at, Vector2.Zero, at[0]!.Value).SequenceEqual([4]), "Plummet kills only non-tanks inside its cone.");
+        Check(PlummetVictims(at, Vector2.Zero, at[0]!.Value).SequenceEqual([4]), "Plummet is for the tanks; anyone else inside its cone is caught by it.");
+
+        // In the group's own logs it took 61 to 103% of the health of the 52 it caught, and none of them fell to the hit itself.
+        foreach (var (spot, caught) in new[] { (new Vector2(2, -6), true), (new Vector2(0, 5), false) })
+        {
+            var world = new SimWorld { Party = new SimParty { PlayerRole = PartyRole.MeleeDpsA } };
+            var fight = new UcobP1Fight(world, new UcobP1State(new UcobP1StateOverrides()));
+            fight.Begin(Vector2.Zero, role => role == PartyRole.MeleeDpsA ? spot : new Vector2(0, role.IsTank() ? -5 : 10));
+            ChatOutput.Lines.Clear();
+            fight.Plummet();
+            Check(Roles.All(role => world.Party.Get(role).IsAlive()), "Plummet by itself kills nobody.");
+            Check(ChatOutput.Lines.Count == (caught ? 1 : 0), $"A player {(caught ? "in" : "out of")} Plummet is told {ChatOutput.Lines.Count} times.");
+        }
+    }
+
+    private static void CheckTimelines()
+    {
+        Choose(PartyRole.ShieldHealer);
+        CheckTimeline(new UcobP1OpeningScenario(), 0f, 30f, "P1 opening",
+            ([ActionId.Plummet], [6.5f, 27.11f]), ([LockonId.Fireball], [10.57f]), ([ActionId.Twister], [10.66f]),
+            ([ActionId.Fireball], [15.83f]), ([ActionId.DeathSentence], [19.93f]));
+        CheckTimeline(new UcobP1SecondScenario(), 0f, 52f, "P1 74%",
+            ([ActionId.LiquidHell], [8.5f, 9.66f, 10.82f, 11.98f, 13.15f, 20.71f, 21.87f, 23.03f, 24.2f, 25.36f]),
+            ([ActionId.Generate], [14.35f, 36.71f]), ([ActionId.DeathSentence], [28.58f]), ([ActionId.Twister], [40.87f]), ([ActionId.Plummet], [48.03f]));
+        CheckTimeline(new UcobP1ThirdScenario(), 0f, 58f, "P1 44%",
+            ([ActionId.LiquidHell], [8.4f, 9.56f, 10.72f, 11.89f, 13.05f, 20.6f, 21.77f, 22.93f, 24.09f, 25.25f]),
+            ([ActionId.Generate], [14.26f, 43.99f]), ([LockonId.Fireball], [20.38f]), ([ActionId.Fireball], [27.6f]),
+            ([ActionId.DeathSentence], [32.74f]), ([ActionId.Plummet], [39.88f, 55.27f]), ([ActionId.Twister], [48.13f]));
     }
 
     private static void CheckFireball()
@@ -76,6 +113,10 @@ internal static class UcobP1Checks
         Check(TwisterTrigger(at, new Vector2(1.2f, 0)) == 0, "Standing in a twister sets it off.");
         Check(TwisterTrigger(at, new Vector2(1.3f, 0)) == -1, "Standing beside a twister does not.");
         Check(TwisterBlown(at, Vector2.Zero, 0).SequenceEqual([2]), "Everyone else within 8 yalms is thrown.");
+        var underfoot = new ObstacleField();
+        underfoot.Add(new CircleObstacle(Vector2.Zero, TwisterAvoidRadius));
+        foreach (var way in new[] { Vector2.UnitX, Vector2.UnitY, -Vector2.UnitX, -Vector2.UnitY })
+            Check(Vector2.Distance(underfoot.Steer(Vector2.Zero, way, 5f), way) < 0.01f, $"A twister that shows underfoot is left straight ahead, not by way of {underfoot.Steer(Vector2.Zero, way, 5f)}.");
     }
 
     private static void CheckLiquidHell()
@@ -195,7 +236,7 @@ internal static class UcobP1Checks
         Choose(baiter, fireball, orb, hell);
         PartyRole[] sharers = [];
         var run = Play(new UcobP1ThirdScenario(), 58f, fps, (int)strat, name,
-            (8f, world => BossOn(world, Marker3, name)), (27.4f, world => sharers = Around(world, fireball)), (53f, world => BossOn(world, Marker3, name)));
+            (8f, world => BossOn(world, Marker3, name)), (27.6f, world => sharers = Around(world, fireball)), (53f, world => BossOn(world, Marker3, name)));
         Check(run.Count(UcobConstants.ActionId.Hatch) == 4, $"{name}: all four orbs burst.");
         Check(run.Hell.Count == 10 && run.Hell.Take(5).All(OnTheFence), $"{name}: the baited puddles stay on the fence.");
         Check(strat == UcobStrat.Tuuf ? sharers.Length >= 6 && sharers.Contains(hell) == (hell == fireball) : sharers.Count(r => !r.IsTank()) is 5 or 6,
@@ -211,7 +252,7 @@ internal static class UcobP1Checks
     private static PartyRole[] Around(SimWorld world, PartyRole target)
         => Roles.Where(r => Vector3.Distance(world.Party.Get(r)!.Position, world.Party.Get(target)!.Position) <= FireballRadius).ToArray();
 
-    private static bool OnTheFence(Vector2 puddle) => puddle.Length() is > 17.5f and < ArenaRadius;
+    private static bool OnTheFence(Vector2 puddle) => puddle.Length() is > 17.5f and < UcobSim.ArenaRadius;
 
     private static void BossOn(SimWorld world, Vector2 marker, string name)
     {

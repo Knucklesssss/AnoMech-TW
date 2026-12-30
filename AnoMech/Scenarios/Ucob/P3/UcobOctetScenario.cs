@@ -58,11 +58,10 @@ public sealed class UcobOctetScenario() : UcobTrioScenario<State>("群龍的八�
         clock.At(34.7f, () => trio.CastDive(UcobBoss.Twintania));
         clock.At(37.5f, () => trio.LandStack(state.StackTargets));
         clock.At(38.7f, () => trio.LandDive(UcobBoss.Twintania));
-        clock.At(39.2f, trio.MarkTwisterSpots);
         clock.At(39.5f, () => trio.LandTowers(state.Towers));
-        clock.At(40f, trio.SpawnTwisters);
+        clock.At(39.6f, trio.SpawnTwisters);
         clock.At(40f, () => trio.Hide(UcobBoss.Twintania));
         clock.At(42f, trio.Cooldowns.EmptyGauge);
-        clock.At(46f, trio.ClearTwisters);
+        clock.At(46.6f, trio.ClearTwisters);
     }
 }

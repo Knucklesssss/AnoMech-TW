@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
@@ -20,7 +21,6 @@ public sealed class UcobP1Fight
     private readonly UcobP1State state;
     private readonly SimParty party;
     private readonly List<Vector2> neurolinks = [];
-    private readonly List<Vector2> twisterSpots = [];
     private readonly UcobStage stage;
     private readonly UcobPuddles hell;
     private readonly UcobTwisters twisters;
@@ -66,20 +66,15 @@ public sealed class UcobP1Fight
         if (twintania == null || Tank() is not { } tank || !tank.IsAlive()) return;
         twintania.Face(tank);
         twintania.Cast(ActionId.Plummet, castSeconds: 0f, targetId: tank.GameObjectId);
-        foreach (var victim in Rules.PlummetVictims(Positions(), Flat2(twintania.Position), Flat2(tank.Position)))
-            party.Get((PartyRole)victim)?.Die("被垂直下落掃到");
+        // In a real log it takes most of their health, but does not kill by itself.
+        if (Rules.PlummetVictims(Positions(), Flat2(twintania.Position), Flat2(tank.Position)).Contains((int)party.PlayerRole))
+            ChatOutput.Coach("[AnoMech] 你被垂直下落掃到了：實戰會掉六成以上的血，請站到王的側面或背後。");
     }
 
-    public void CastTwister() => twintania?.Cast(ActionId.Twister, castSeconds: 2f);
+    // The twisters show between the end of the bar and its effect.
+    public void CastTwister() => CastBar(twintania, ActionId.Twister, 2f);
 
-    public void MarkTwisterSpots()
-    {
-        var positions = Positions();
-        twisterSpots.Clear();
-        twisterSpots.AddRange(Rules.TwisterTargets(state.TwisterOrder, positions).Select(i => positions[i]!.Value));
-    }
-
-    public void SpawnTwisters() => twisters.Spawn(twisterSpots);
+    public void SpawnTwisters() => twisters.SpawnUnder(state.TwisterOrder);
 
     public void ClearTwisters() => twisters.Clear();
 
@@ -94,8 +89,7 @@ public sealed class UcobP1Fight
             party.Get((PartyRole)victim)?.Die("火球分攤人數不足");
     }
 
-    public void CastDeathSentence()
-        => twintania?.Cast(ActionId.DeathSentence, castSeconds: 4f, targetId: Tank()?.GameObjectId);
+    public void CastDeathSentence() => CastBar(twintania, ActionId.DeathSentence, 4f, Tank());
 
     // Taunting is not simulated: the boss turns to the other tank on its own.
     public void ResolveDeathSentence()
@@ -113,7 +107,7 @@ public sealed class UcobP1Fight
     {
         if (twintania == null) return;
         foreach (var role in targets) party.Get(role)?.AttachLockonVfx(LockonId.Generate, persistent: false);
-        twintania.Cast(ActionId.Generate, castSeconds: 3f);
+        CastBar(twintania, ActionId.Generate, 3f);
         orbs.Spawn(Flat2(twintania.Position), targets.Where(role => party.Get(role).IsAlive()));
     }
 
