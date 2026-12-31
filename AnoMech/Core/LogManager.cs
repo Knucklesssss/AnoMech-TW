@@ -15,7 +15,8 @@ internal sealed class LogManager : IDisposable
     {
         if (writer != null) return;
         Directory.CreateDirectory(LogsDir);
-        var path = Path.Combine(LogsDir, $"anomech-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.log");
+        // The process id keeps apart two game windows that load the plugin in the same second.
+        var path = Path.Combine(LogsDir, $"anomech-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}-{Environment.ProcessId}.log");
         writer = new StreamWriter(path, append: false, System.Text.Encoding.UTF8) { AutoFlush = true };
         writer.WriteLine($"# AnoMech event log — {DateTime.Now:O}");
     }

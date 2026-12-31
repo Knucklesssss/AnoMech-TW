@@ -4,6 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../AnoMech/Core/LogManager.cs" />
     <Compile Include="../AnoMech/Core/Recording/RecordingWriter.cs" />
     <Compile Include="../AnoMech/Core/Recording/RecordingJson.cs" />
     <Compile Include="../AnoMech/Core/Recording/VfxCaptureTracker.cs" />
